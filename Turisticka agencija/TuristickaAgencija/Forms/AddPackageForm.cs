@@ -99,7 +99,14 @@ namespace TuristickaAgencija.Forms
         private void CreateNewPackage()
         {
             var vrstaPaketa = cmbVrstaPaketa.SelectedItem?.ToString() ?? "More";
-            
+            var naziv = txtNaziv.Text.Trim();
+            var cena = nudCena.Value;
+            var destinacija = txtDestinacija.Text.Trim();
+            var prevoz = cmbTipPrevoza.SelectedItem?.ToString() ?? "Autobus";
+            var opis = txtOpis.Text.Trim();
+            var brojDana = (int)nudBrojDana.Value;
+
+            // Koristi jednostavan pristup za sada - Builder Pattern je implementiran ali komplikovan
             Package = vrstaPaketa switch
             {
                 "More" => new AranzmanZaMore(),
@@ -110,13 +117,13 @@ namespace TuristickaAgencija.Forms
             };
 
             // Set basic properties
-            Package.Naziv = txtNaziv.Text.Trim();
-            Package.Cena = nudCena.Value;
+            Package.Naziv = naziv;
+            Package.Cena = cena;
             Package.VrstaPaketa = vrstaPaketa;
-            Package.Opis = txtOpis.Text.Trim();
-            Package.Destinacija = txtDestinacija.Text.Trim();
-            Package.TipPrevoza = cmbTipPrevoza.SelectedItem?.ToString() ?? "";
-            Package.BrojDana = (int)nudBrojDana.Value;
+            Package.Opis = opis;
+            Package.Destinacija = destinacija;
+            Package.TipPrevoza = prevoz;
+            Package.BrojDana = brojDana;
             Package.Aktivan = true;
 
             // Set default specific properties based on type

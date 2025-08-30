@@ -10,6 +10,7 @@ namespace TuristickaAgencija.Patterns
         private static readonly object _lock = new object();
         private static ConfigurationManager? _instance;
         private readonly Dictionary<string, string> _configValues;
+        private static string? _configPath;
 
         public static ConfigurationManager Instance
         {
@@ -30,6 +31,18 @@ namespace TuristickaAgencija.Patterns
         {
             _configValues = new Dictionary<string, string>();
             LoadConfiguration();
+        }
+
+        /// <summary>
+        /// Postavlja putanju do config fajla i resetuje instancu
+        /// </summary>
+        public static void SetConfigPath(string configPath)
+        {
+            lock (_lock)
+            {
+                _configPath = configPath;
+                _instance = null; // Reset instance da se učita nova konfiguracija
+            }
         }
 
         /// <summary>
@@ -54,9 +67,11 @@ namespace TuristickaAgencija.Patterns
         {
             try
             {
-                if (File.Exists(ConfigFilePath))
+                string pathToUse = !string.IsNullOrEmpty(_configPath) ? _configPath : ConfigFilePath;
+                
+                if (File.Exists(pathToUse))
                 {
-                    var lines = File.ReadAllLines(ConfigFilePath);
+                    var lines = File.ReadAllLines(pathToUse);
                     
                     if (lines.Length >= 1)
                         AgencyName = lines[0].Trim();
@@ -77,6 +92,8 @@ namespace TuristickaAgencija.Patterns
                             }
                         }
                     }
+                    
+                    Console.WriteLine($"✅ Konfiguracija učitana iz: {pathToUse}");
                 }
                 else
                 {

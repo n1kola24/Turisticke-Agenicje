@@ -105,6 +105,32 @@ namespace TuristickaAgencija.Forms
             this.btnDeleteReservation.Click += new System.EventHandler(this.btnDeleteReservation_Click);
             
             // 
+            // btnUndo
+            // 
+            this.btnUndo = new System.Windows.Forms.Button();
+            this.btnUndo.Location = new System.Drawing.Point(530, 12);
+            this.btnUndo.Name = "btnUndo";
+            this.btnUndo.Size = new System.Drawing.Size(80, 30);
+            this.btnUndo.TabIndex = 10;
+            this.btnUndo.Text = "↩️ Undo";
+            this.btnUndo.UseVisualStyleBackColor = true;
+            this.btnUndo.Enabled = false;
+            this.btnUndo.Click += new System.EventHandler(this.btnUndo_Click);
+            
+            // 
+            // btnRedo
+            // 
+            this.btnRedo = new System.Windows.Forms.Button();
+            this.btnRedo.Location = new System.Drawing.Point(620, 12);
+            this.btnRedo.Name = "btnRedo";
+            this.btnRedo.Size = new System.Drawing.Size(80, 30);
+            this.btnRedo.TabIndex = 11;
+            this.btnRedo.Text = "↪️ Redo";
+            this.btnRedo.UseVisualStyleBackColor = true;
+            this.btnRedo.Enabled = false;
+            this.btnRedo.Click += new System.EventHandler(this.btnRedo_Click);
+            
+            // 
             // txtSearch
             // 
             this.txtSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
@@ -161,6 +187,8 @@ namespace TuristickaAgencija.Forms
             this.panel1.Controls.Add(this.btnEditReservation);
             this.panel1.Controls.Add(this.btnCancelReservation);
             this.panel1.Controls.Add(this.btnDeleteReservation);
+            this.panel1.Controls.Add(this.btnUndo);
+            this.panel1.Controls.Add(this.btnRedo);
             this.panel1.Controls.Add(this.txtSearch);
             this.panel1.Controls.Add(this.labelSearch);
             this.panel1.Controls.Add(this.cmbStatus);
@@ -208,6 +236,8 @@ namespace TuristickaAgencija.Forms
         private System.Windows.Forms.Button btnEditReservation;
         private System.Windows.Forms.Button btnCancelReservation;
         private System.Windows.Forms.Button btnDeleteReservation;
+        private System.Windows.Forms.Button btnUndo;
+        private System.Windows.Forms.Button btnRedo;
         private System.Windows.Forms.TextBox txtSearch;
         private System.Windows.Forms.Label labelSearch;
         private System.Windows.Forms.ComboBox cmbStatus;

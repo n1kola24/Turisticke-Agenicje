@@ -13,6 +13,7 @@ namespace TuristickaAgencija.Forms
         private readonly ReservationRepository _reservationRepository;
         private readonly ClientRepository _clientRepository;
         private readonly PackageRepository _packageRepository;
+        private readonly ReservationCommandManager _commandManager;
         private List<Reservation> _reservations;
 
         public ReservationForm()
@@ -28,6 +29,7 @@ namespace TuristickaAgencija.Forms
             _reservationRepository = new ReservationRepository(dbConnection);
             _clientRepository = new ClientRepository(dbConnection);
             _packageRepository = new PackageRepository(dbConnection);
+            _commandManager = new ReservationCommandManager();
             
             InitializeForm();
         }
@@ -38,6 +40,7 @@ namespace TuristickaAgencija.Forms
             this.Size = new Size(1200, 650);
             this.StartPosition = FormStartPosition.CenterParent;
             
+            UpdateUndoRedoButtons(); // Inicijalno postavi dugmad
             LoadReservations();
         }
 
@@ -222,8 +225,9 @@ namespace TuristickaAgencija.Forms
                 {
                     try
                     {
-                        // Cancel reservation
-                        var success = await _reservationRepository.CancelReservationAsync(selectedReservation.Id);
+                        // Koristi Command Pattern za otkazivanje rezervacije
+                        var cancelCommand = new CancelReservationCommand(_reservationRepository, selectedReservation, "Otkazano od strane korisnika");
+                        var success = await _commandManager.ExecuteCommandAsync(cancelCommand);
                         
                         if (success)
                         {
@@ -235,7 +239,7 @@ namespace TuristickaAgencija.Forms
                                 $"Rezervacija #{selectedReservation.Id} je otkazana.",
                                 selectedReservation);
                                 
-                            UpdateStatusMessage($"Rezervacija #{selectedReservation.Id} je uspešno otkazana.");
+                            UpdateStatusMessage($"Rezervacija #{selectedReservation.Id} je uspešno otkazana. (Undo dostupan)");
                         }
                         else
                         {
@@ -271,15 +275,16 @@ namespace TuristickaAgencija.Forms
                 {
                     try
                     {
-                        // Delete from database
-                        var success = await _reservationRepository.DeleteAsync(selectedReservation.Id);
+                        // Koristi Command Pattern za brisanje rezervacije
+                        var deleteCommand = new RemoveReservationCommand(_reservationRepository, selectedReservation);
+                        var success = await _commandManager.ExecuteCommandAsync(deleteCommand);
                         
                         if (success)
                         {
                             _reservations.Remove(selectedReservation);
                             RefreshReservationList();
                             
-                            UpdateStatusMessage($"Rezervacija #{selectedReservation.Id} je uspešno obrisana.");
+                            UpdateStatusMessage($"Rezervacija #{selectedReservation.Id} je uspešno obrisana. (Undo dostupan)");
                         }
                         else
                         {
@@ -368,6 +373,73 @@ namespace TuristickaAgencija.Forms
             }
         }
 
+        private async void btnUndo_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                var success = await _commandManager.UndoAsync();
+                if (success)
+                {
+                    LoadReservations(); // Refresh list
+                    UpdateStatusMessage("Poslednja akcija je poništena.");
+                }
+                else
+                {
+                    UpdateStatusMessage("Nema akcija za poništavanje.");
+                }
+                
+                UpdateUndoRedoButtons();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri poništavanju akcije: {ex.Message}", 
+                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private async void btnRedo_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                var success = await _commandManager.RedoAsync();
+                if (success)
+                {
+                    LoadReservations(); // Refresh list
+                    UpdateStatusMessage("Akcija je ponovljena.");
+                }
+                else
+                {
+                    UpdateStatusMessage("Nema akcija za ponavljanje.");
+                }
+                
+                UpdateUndoRedoButtons();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri ponavljanju akcije: {ex.Message}", 
+                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void UpdateUndoRedoButtons()
+        {
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action(UpdateUndoRedoButtons));
+                return;
+            }
+
+            // Sada kada su dugmad pravilno inicijalizovana
+            if (btnUndo != null && btnRedo != null)
+            {
+                btnUndo.Enabled = _commandManager.CanUndo;
+                btnRedo.Enabled = _commandManager.CanRedo;
+                
+                btnUndo.Text = _commandManager.CanUndo ? $"↩️ Undo ({_commandManager.ExecutedCommandsCount})" : "↩️ Undo";
+                btnRedo.Text = _commandManager.CanRedo ? $"↪️ Redo ({_commandManager.UndoneCommandsCount})" : "↪️ Redo";
+            }
+        }
+
         public void Update(Notification notification)
         {
             // Handle notifications from Observer pattern
@@ -384,6 +456,7 @@ namespace TuristickaAgencija.Forms
                 case NotificationType.ReservationCancelled:
                 case NotificationType.ReservationCompleted:
                     // Refresh if needed
+                    UpdateUndoRedoButtons();
                     break;
             }
         }

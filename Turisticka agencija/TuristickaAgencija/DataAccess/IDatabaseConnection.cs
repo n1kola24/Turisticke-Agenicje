@@ -10,6 +10,7 @@ namespace TuristickaAgencija.DataAccess
     {
         string ConnectionString { get; }
         DatabaseType DatabaseType { get; }
+        bool IsConnected { get; }
         
         Task<IDbConnection> GetConnectionAsync();
         Task<bool> TestConnectionAsync();

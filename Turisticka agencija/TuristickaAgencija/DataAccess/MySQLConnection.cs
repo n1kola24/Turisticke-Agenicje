@@ -13,6 +13,7 @@ namespace TuristickaAgencija.DataAccess
 
         public string ConnectionString { get; private set; }
         public DatabaseType DatabaseType => DatabaseType.MySQL;
+        public bool IsConnected => _connection?.State == ConnectionState.Open;
 
         public MySQLDatabaseConnection(string connectionString)
         {
