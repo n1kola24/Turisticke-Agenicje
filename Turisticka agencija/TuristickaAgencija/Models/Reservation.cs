@@ -70,6 +70,15 @@ namespace TuristickaAgencija.Models
         {
             return $"Rezervacija #{Id} - {Package?.Naziv} ({Status})";
         }
+
+        // Dodatna svojstva za prikaz u UI (ne mapiraju se u bazu)
+        public string ClientName { get; set; } = "";
+        public string ClientEmail { get; set; } = "";
+        public string ClientPhone { get; set; } = "";
+        public string PackageName { get; set; } = "";
+        public string PackageType { get; set; } = "";
+        public string PackageDestination { get; set; } = "";
+        public decimal PackagePrice { get; set; }
     }
 
     /// <summary>

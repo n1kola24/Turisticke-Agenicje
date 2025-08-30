@@ -31,7 +31,7 @@ namespace TuristickaAgencija.Forms
         private void InitializeForm()
         {
             this.Text = _isEditMode ? "Izmeni klijenta" : "Dodaj novog klijenta";
-            this.Size = new Size(400, 350);
+            this.Size = new Size(500, 500);
             this.StartPosition = FormStartPosition.CenterParent;
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;

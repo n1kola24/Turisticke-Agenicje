@@ -45,5 +45,7 @@ namespace TuristickaAgencija.Models
         {
             return $"{Ime} {Prezime} ({BrojPasosa})";
         }
+
+        public string FullName => $"{Ime} {Prezime}";
     }
 }

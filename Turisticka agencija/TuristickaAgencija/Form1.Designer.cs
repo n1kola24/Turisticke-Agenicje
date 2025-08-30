@@ -148,8 +148,8 @@ partial class MainForm
         this.ClientSize = new System.Drawing.Size(1200, 697);
         this.Controls.Add(this.tabControl1);
         this.Controls.Add(this.statusStrip1);
-        this.Controls.Add(this.menuStrip1);
-        this.IsMdiContainer = true;
+        // this.Controls.Add(this.menuStrip1); // Skrivamo menu, koristimo samo tabove
+        // this.IsMdiContainer = true; // Ne treba MDI, koristimo tabove
         this.MainMenuStrip = this.menuStrip1;
         this.Name = "MainForm";
         this.Text = "Turistička Agencija";

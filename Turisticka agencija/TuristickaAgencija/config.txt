@@ -1,5 +1,5 @@
 Turistička Agencija "Sunce i More"
-Data Source=agencija.db;Version=3;
+Data Source=agencija.db;
 BackupInterval=24
 MaxReservations=1000
 Currency=RSD

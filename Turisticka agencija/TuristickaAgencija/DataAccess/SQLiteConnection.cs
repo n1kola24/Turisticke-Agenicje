@@ -1,5 +1,5 @@
 using System.Data;
-using System.Data.SQLite;
+using Microsoft.Data.Sqlite;
 
 namespace TuristickaAgencija.DataAccess
 {
@@ -8,7 +8,7 @@ namespace TuristickaAgencija.DataAccess
     /// </summary>
     public class SQLiteDatabaseConnection : IDatabaseConnection
     {
-        private System.Data.SQLite.SQLiteConnection? _connection;
+        private SqliteConnection? _connection;
         private bool _disposed = false;
 
         public string ConnectionString { get; private set; }
@@ -23,7 +23,7 @@ namespace TuristickaAgencija.DataAccess
         {
             if (_connection == null)
             {
-                _connection = new System.Data.SQLite.SQLiteConnection(ConnectionString);
+                _connection = new SqliteConnection(ConnectionString);
             }
 
             if (_connection.State == ConnectionState.Closed)
@@ -38,7 +38,7 @@ namespace TuristickaAgencija.DataAccess
         {
             try
             {
-                using var connection = new System.Data.SQLite.SQLiteConnection(ConnectionString);
+                using var connection = new SqliteConnection(ConnectionString);
                 connection.Open();
                 return true;
             }
@@ -53,7 +53,7 @@ namespace TuristickaAgencija.DataAccess
             try
             {
                 // SQLite creates database file automatically when connection is opened
-                using var connection = new System.Data.SQLite.SQLiteConnection(ConnectionString);
+                using var connection = new SqliteConnection(ConnectionString);
                 connection.Open();
                 return true;
             }
@@ -67,10 +67,10 @@ namespace TuristickaAgencija.DataAccess
         {
             try
             {
-                using var connection = new System.Data.SQLite.SQLiteConnection(ConnectionString);
+                using var connection = new SqliteConnection(ConnectionString);
                 connection.Open();
                 
-                using var command = new System.Data.SQLite.SQLiteCommand(script, connection);
+                using var command = new SqliteCommand(script, connection);
                 command.ExecuteNonQuery();
                 
                 return true;
