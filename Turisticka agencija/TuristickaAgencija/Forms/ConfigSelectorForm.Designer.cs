@@ -1,5 +1,3 @@
-using System.ComponentModel;
-
 namespace TuristickaAgencija.Forms
 {
     partial class ConfigSelectorForm
@@ -32,15 +30,14 @@ namespace TuristickaAgencija.Forms
         {
             this.labelTitle = new System.Windows.Forms.Label();
             this.labelInstructions = new System.Windows.Forms.Label();
-            this.listBoxConfigs = new System.Windows.Forms.ListBox();
+            this.radioButtonSQLite = new System.Windows.Forms.RadioButton();
+            this.radioButtonMySQL = new System.Windows.Forms.RadioButton();
             this.groupBoxPreview = new System.Windows.Forms.GroupBox();
             this.labelAgencyName = new System.Windows.Forms.Label();
             this.labelConnectionString = new System.Windows.Forms.Label();
             this.labelDatabaseType = new System.Windows.Forms.Label();
             this.btnSelect = new System.Windows.Forms.Button();
             this.btnCancel = new System.Windows.Forms.Button();
-            this.btnBrowse = new System.Windows.Forms.Button();
-            this.btnCreateNew = new System.Windows.Forms.Button();
             this.groupBoxPreview.SuspendLayout();
             this.SuspendLayout();
             
@@ -48,10 +45,10 @@ namespace TuristickaAgencija.Forms
             // labelTitle
             // 
             this.labelTitle.AutoSize = true;
-            this.labelTitle.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold);
+            this.labelTitle.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.labelTitle.Location = new System.Drawing.Point(20, 20);
             this.labelTitle.Name = "labelTitle";
-            this.labelTitle.Size = new System.Drawing.Size(250, 20);
+            this.labelTitle.Size = new System.Drawing.Size(272, 20);
             this.labelTitle.TabIndex = 0;
             this.labelTitle.Text = "Izbor konfiguracije baze podataka";
             
@@ -61,30 +58,46 @@ namespace TuristickaAgencija.Forms
             this.labelInstructions.AutoSize = true;
             this.labelInstructions.Location = new System.Drawing.Point(20, 50);
             this.labelInstructions.Name = "labelInstructions";
-            this.labelInstructions.Size = new System.Drawing.Size(300, 13);
+            this.labelInstructions.Size = new System.Drawing.Size(200, 13);
             this.labelInstructions.TabIndex = 1;
-            this.labelInstructions.Text = "Izaberite config fajl za povezivanje sa bazom podataka:";
+            this.labelInstructions.Text = "Izaberite tip baze podataka:";
             
             // 
-            // listBoxConfigs
+            // radioButtonSQLite
             // 
-            this.listBoxConfigs.FormattingEnabled = true;
-            this.listBoxConfigs.Location = new System.Drawing.Point(20, 80);
-            this.listBoxConfigs.Name = "listBoxConfigs";
-            this.listBoxConfigs.Size = new System.Drawing.Size(300, 95);
-            this.listBoxConfigs.TabIndex = 2;
-            this.listBoxConfigs.SelectedIndexChanged += new System.EventHandler(this.listBoxConfigs_SelectedIndexChanged);
+            this.radioButtonSQLite.AutoSize = true;
+            this.radioButtonSQLite.Checked = true;
+            this.radioButtonSQLite.Location = new System.Drawing.Point(40, 80);
+            this.radioButtonSQLite.Name = "radioButtonSQLite";
+            this.radioButtonSQLite.Size = new System.Drawing.Size(180, 17);
+            this.radioButtonSQLite.TabIndex = 2;
+            this.radioButtonSQLite.TabStop = true;
+            this.radioButtonSQLite.Text = "SQLite baza (lokalna baza podataka)";
+            this.radioButtonSQLite.UseVisualStyleBackColor = true;
+            this.radioButtonSQLite.CheckedChanged += new System.EventHandler(this.OnDatabaseTypeChanged);
+            
+            // 
+            // radioButtonMySQL
+            // 
+            this.radioButtonMySQL.AutoSize = true;
+            this.radioButtonMySQL.Location = new System.Drawing.Point(40, 110);
+            this.radioButtonMySQL.Name = "radioButtonMySQL";
+            this.radioButtonMySQL.Size = new System.Drawing.Size(190, 17);
+            this.radioButtonMySQL.TabIndex = 3;
+            this.radioButtonMySQL.Text = "MySQL baza (server baza podataka)";
+            this.radioButtonMySQL.UseVisualStyleBackColor = true;
+            this.radioButtonMySQL.CheckedChanged += new System.EventHandler(this.OnDatabaseTypeChanged);
             
             // 
             // groupBoxPreview
             // 
-            this.groupBoxPreview.Controls.Add(this.labelAgencyName);
-            this.groupBoxPreview.Controls.Add(this.labelConnectionString);
             this.groupBoxPreview.Controls.Add(this.labelDatabaseType);
-            this.groupBoxPreview.Location = new System.Drawing.Point(20, 190);
+            this.groupBoxPreview.Controls.Add(this.labelConnectionString);
+            this.groupBoxPreview.Controls.Add(this.labelAgencyName);
+            this.groupBoxPreview.Location = new System.Drawing.Point(20, 150);
             this.groupBoxPreview.Name = "groupBoxPreview";
-            this.groupBoxPreview.Size = new System.Drawing.Size(450, 80);
-            this.groupBoxPreview.TabIndex = 3;
+            this.groupBoxPreview.Size = new System.Drawing.Size(540, 120);
+            this.groupBoxPreview.TabIndex = 4;
             this.groupBoxPreview.TabStop = false;
             this.groupBoxPreview.Text = "Pregled konfiguracije";
             
@@ -92,9 +105,9 @@ namespace TuristickaAgencija.Forms
             // labelAgencyName
             // 
             this.labelAgencyName.AutoSize = true;
-            this.labelAgencyName.Location = new System.Drawing.Point(10, 20);
+            this.labelAgencyName.Location = new System.Drawing.Point(10, 25);
             this.labelAgencyName.Name = "labelAgencyName";
-            this.labelAgencyName.Size = new System.Drawing.Size(100, 13);
+            this.labelAgencyName.Size = new System.Drawing.Size(120, 13);
             this.labelAgencyName.TabIndex = 0;
             this.labelAgencyName.Text = "Naziv agencije: N/A";
             
@@ -102,9 +115,9 @@ namespace TuristickaAgencija.Forms
             // labelConnectionString
             // 
             this.labelConnectionString.AutoSize = true;
-            this.labelConnectionString.Location = new System.Drawing.Point(10, 40);
+            this.labelConnectionString.Location = new System.Drawing.Point(10, 50);
             this.labelConnectionString.Name = "labelConnectionString";
-            this.labelConnectionString.Size = new System.Drawing.Size(120, 13);
+            this.labelConnectionString.Size = new System.Drawing.Size(130, 13);
             this.labelConnectionString.TabIndex = 1;
             this.labelConnectionString.Text = "Connection String: N/A";
             
@@ -112,20 +125,19 @@ namespace TuristickaAgencija.Forms
             // labelDatabaseType
             // 
             this.labelDatabaseType.AutoSize = true;
-            this.labelDatabaseType.Location = new System.Drawing.Point(10, 60);
+            this.labelDatabaseType.Location = new System.Drawing.Point(10, 75);
             this.labelDatabaseType.Name = "labelDatabaseType";
-            this.labelDatabaseType.Size = new System.Drawing.Size(80, 13);
+            this.labelDatabaseType.Size = new System.Drawing.Size(75, 13);
             this.labelDatabaseType.TabIndex = 2;
             this.labelDatabaseType.Text = "Tip baze: N/A";
             
             // 
             // btnSelect
             // 
-            this.btnSelect.Enabled = false;
-            this.btnSelect.Location = new System.Drawing.Point(270, 280);
+            this.btnSelect.Location = new System.Drawing.Point(350, 300);
             this.btnSelect.Name = "btnSelect";
-            this.btnSelect.Size = new System.Drawing.Size(90, 30);
-            this.btnSelect.TabIndex = 4;
+            this.btnSelect.Size = new System.Drawing.Size(100, 30);
+            this.btnSelect.TabIndex = 5;
             this.btnSelect.Text = "Izaberi";
             this.btnSelect.UseVisualStyleBackColor = true;
             this.btnSelect.Click += new System.EventHandler(this.btnSelect_Click);
@@ -133,48 +145,27 @@ namespace TuristickaAgencija.Forms
             // 
             // btnCancel
             // 
-            this.btnCancel.Location = new System.Drawing.Point(380, 280);
+            this.btnCancel.Location = new System.Drawing.Point(460, 300);
             this.btnCancel.Name = "btnCancel";
-            this.btnCancel.Size = new System.Drawing.Size(90, 30);
-            this.btnCancel.TabIndex = 5;
+            this.btnCancel.Size = new System.Drawing.Size(100, 30);
+            this.btnCancel.TabIndex = 6;
             this.btnCancel.Text = "Otkaži";
             this.btnCancel.UseVisualStyleBackColor = true;
             this.btnCancel.Click += new System.EventHandler(this.btnCancel_Click);
-            
-            // 
-            // btnBrowse
-            // 
-            this.btnBrowse.Location = new System.Drawing.Point(340, 80);
-            this.btnBrowse.Name = "btnBrowse";
-            this.btnBrowse.Size = new System.Drawing.Size(130, 30);
-            this.btnBrowse.TabIndex = 6;
-            this.btnBrowse.Text = "Pronađi fajl...";
-            this.btnBrowse.UseVisualStyleBackColor = true;
-            this.btnBrowse.Click += new System.EventHandler(this.btnBrowse_Click);
-            
-            // 
-            // btnCreateNew
-            // 
-            this.btnCreateNew.Location = new System.Drawing.Point(340, 120);
-            this.btnCreateNew.Name = "btnCreateNew";
-            this.btnCreateNew.Size = new System.Drawing.Size(130, 30);
-            this.btnCreateNew.TabIndex = 7;
-            this.btnCreateNew.Text = "Kreiraj novi...";
-            this.btnCreateNew.UseVisualStyleBackColor = true;
-            this.btnCreateNew.Click += new System.EventHandler(this.btnCreateNew_Click);
             
             // 
             // ConfigSelectorForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(484, 321);
-            this.Controls.Add(this.btnCreateNew);
-            this.Controls.Add(this.btnBrowse);
+            this.ClientSize = new System.Drawing.Size(600, 380);
+            this.Size = new System.Drawing.Size(600, 380);
+            this.MinimumSize = new System.Drawing.Size(600, 380);
             this.Controls.Add(this.btnCancel);
             this.Controls.Add(this.btnSelect);
             this.Controls.Add(this.groupBoxPreview);
-            this.Controls.Add(this.listBoxConfigs);
+            this.Controls.Add(this.radioButtonMySQL);
+            this.Controls.Add(this.radioButtonSQLite);
             this.Controls.Add(this.labelInstructions);
             this.Controls.Add(this.labelTitle);
             this.Name = "ConfigSelectorForm";
@@ -189,14 +180,13 @@ namespace TuristickaAgencija.Forms
 
         private System.Windows.Forms.Label labelTitle;
         private System.Windows.Forms.Label labelInstructions;
-        private System.Windows.Forms.ListBox listBoxConfigs;
+        private System.Windows.Forms.RadioButton radioButtonSQLite;
+        private System.Windows.Forms.RadioButton radioButtonMySQL;
         private System.Windows.Forms.GroupBox groupBoxPreview;
         private System.Windows.Forms.Label labelAgencyName;
         private System.Windows.Forms.Label labelConnectionString;
         private System.Windows.Forms.Label labelDatabaseType;
         private System.Windows.Forms.Button btnSelect;
         private System.Windows.Forms.Button btnCancel;
-        private System.Windows.Forms.Button btnBrowse;
-        private System.Windows.Forms.Button btnCreateNew;
     }
 }

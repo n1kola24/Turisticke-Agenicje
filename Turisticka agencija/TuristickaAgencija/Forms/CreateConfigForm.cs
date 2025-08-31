@@ -23,39 +23,41 @@ namespace TuristickaAgencija.Forms
         private void InitializeForm()
         {
             this.Text = "Kreiranje nove konfiguracije";
-            this.Size = new Size(450, 300);
+
+            this.AutoScaleMode = AutoScaleMode.None;
+            this.ClientSize = new Size(700, 500);
+
+            this.FormBorderStyle = FormBorderStyle.Sizable;
             this.StartPosition = FormStartPosition.CenterParent;
-            this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
             this.MinimizeBox = false;
 
-            // Postavi default vrednosti
+            // default vrednosti
             txtAgencyName.Text = "Turistička Agencija";
             cmbDatabaseType.SelectedIndex = 0; // SQLite
-            UpdateConnectionStringExample();
         }
 
-        private void cmbDatabaseType_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            UpdateConnectionStringExample();
-        }
+        // private void cmbDatabaseType_SelectedIndexChanged(object sender, EventArgs e)
+        // {
+        //     UpdateConnectionStringExample();
+        // }
 
-        private void UpdateConnectionStringExample()
-        {
-            string selectedType = cmbDatabaseType.SelectedItem?.ToString() ?? "SQLite";
+        // private void UpdateConnectionStringExample()
+        // {
+        //     string selectedType = cmbDatabaseType.SelectedItem?.ToString() ?? "SQLite";
             
-            switch (selectedType)
-            {
-                case "SQLite":
-                    txtConnectionString.Text = "Data Source=agencija.db;";
-                    labelExample.Text = "Primer: Data Source=moja_baza.db;";
-                    break;
-                case "MySQL":
-                    txtConnectionString.Text = "Server=localhost;Database=turisticka_agencija;Uid=root;Pwd=;Port=3306;";
-                    labelExample.Text = "Primer: Server=localhost;Database=ime_baze;Uid=korisnik;Pwd=lozinka;Port=3306;";
-                    break;
-            }
-        }
+        //     switch (selectedType)
+        //     {
+        //         case "SQLite":
+        //             txtConnectionString.Text = "Data Source=agencija.db;";
+        //             labelExample.Text = "Primer: Data Source=moja_baza.db;";
+        //             break;
+        //         case "MySQL":
+        //             txtConnectionString.Text = "Server=localhost;Database=turisticka_agencija;Uid=root;Pwd=;Port=3306;";
+        //             labelExample.Text = "Primer: Server=localhost;Database=ime_baze;Uid=korisnik;Pwd=lozinka;Port=3306;";
+        //             break;
+        //     }
+        // }
 
         private void btnSave_Click(object sender, EventArgs e)
         {

@@ -39,27 +39,12 @@ namespace TuristickaAgencija.Forms
 
         private void LoadAvailableConfigs()
         {
-            listBoxConfigs.Items.Clear();
-            
-            // Učitaj dostupne config fajlove
-            string currentDirectory = Directory.GetCurrentDirectory();
-            string[] configFiles = Directory.GetFiles(currentDirectory, "*config*.txt", SearchOption.TopDirectoryOnly);
-            
-            foreach (string configFile in configFiles)
-            {
-                string fileName = Path.GetFileName(configFile);
-                listBoxConfigs.Items.Add(new ConfigItem(fileName, configFile));
-            }
-
-            // Dodaj default config fajlove ako ne postoje
+            // Kreiraj default config fajlove ako ne postoje
             AddDefaultConfigIfNotExists("config.txt", "SQLite konfiguracija", "Data Source=agencija.db;");
-            AddDefaultConfigIfNotExists("config_mysql.txt", "MySQL konfiguracija", "Server=localhost;Database=turisticka_agencija;Uid=root;Pwd=;Port=3306;");
+            AddDefaultConfigIfNotExists("config_mysql.txt", "MySQL konfiguracija", "Server=localhost;Database=turisticka_agencija;Uid=root;Pwd=;");
 
-            if (listBoxConfigs.Items.Count > 0)
-            {
-                listBoxConfigs.SelectedIndex = 0;
-                UpdateConfigPreview();
-            }
+            // Postavi SQLite kao default izbor
+            UpdateConfigPreview();
         }
 
         private void AddDefaultConfigIfNotExists(string fileName, string description, string connectionString)
@@ -71,7 +56,6 @@ namespace TuristickaAgencija.Forms
                 try
                 {
                     File.WriteAllText(filePath, $"Turistička Agencija\n{connectionString}");
-                    listBoxConfigs.Items.Add(new ConfigItem($"{fileName} ({description})", filePath));
                 }
                 catch (Exception ex)
                 {
@@ -82,11 +66,13 @@ namespace TuristickaAgencija.Forms
 
         private void UpdateConfigPreview()
         {
-            if (listBoxConfigs.SelectedItem is ConfigItem selectedConfig)
+            string selectedConfigPath = GetSelectedConfigPath();
+            
+            if (!string.IsNullOrEmpty(selectedConfigPath))
             {
                 try
                 {
-                    string[] lines = File.ReadAllLines(selectedConfig.FilePath);
+                    string[] lines = File.ReadAllLines(selectedConfigPath);
                     
                     if (lines.Length >= 2)
                     {
@@ -116,6 +102,21 @@ namespace TuristickaAgencija.Forms
             }
         }
 
+        private string GetSelectedConfigPath()
+        {
+            if (radioButtonSQLite.Checked)
+            {
+                return Path.Combine(Directory.GetCurrentDirectory(), "config.txt");
+            }
+            else if (radioButtonMySQL.Checked)
+            {
+                return Path.Combine(Directory.GetCurrentDirectory(), "config_mysql.txt");
+            }
+            
+            // Default fallback
+            return Path.Combine(Directory.GetCurrentDirectory(), "config.txt");
+        }
+
         private string DetectDatabaseType(string connectionString)
         {
             if (string.IsNullOrWhiteSpace(connectionString))
@@ -133,12 +134,14 @@ namespace TuristickaAgencija.Forms
 
         private void btnSelect_Click(object sender, EventArgs e)
         {
-            if (listBoxConfigs.SelectedItem is ConfigItem selectedConfig)
+            string selectedConfigPath = GetSelectedConfigPath();
+            
+            if (!string.IsNullOrEmpty(selectedConfigPath))
             {
                 try
                 {
                     // Test konekcije pre potvrde
-                    string[] lines = File.ReadAllLines(selectedConfig.FilePath);
+                    string[] lines = File.ReadAllLines(selectedConfigPath);
                     if (lines.Length >= 2)
                     {
                         var testService = DatabaseServiceFactory.CreateDatabaseService(lines[1]);
@@ -146,7 +149,7 @@ namespace TuristickaAgencija.Forms
                         
                         if (testResult)
                         {
-                            SelectedConfigPath = selectedConfig.FilePath;
+                            SelectedConfigPath = selectedConfigPath;
                             ConfigSelected = true;
                             DialogResult = DialogResult.OK;
                             Close();
@@ -172,70 +175,10 @@ namespace TuristickaAgencija.Forms
             Close();
         }
 
-        private void btnBrowse_Click(object sender, EventArgs e)
-        {
-            using (OpenFileDialog openFileDialog = new OpenFileDialog())
-            {
-                openFileDialog.InitialDirectory = Directory.GetCurrentDirectory();
-                openFileDialog.Filter = "Config files (*.txt)|*.txt|All files (*.*)|*.*";
-                openFileDialog.FilterIndex = 1;
-                openFileDialog.RestoreDirectory = true;
-
-                if (openFileDialog.ShowDialog() == DialogResult.OK)
-                {
-                    string fileName = Path.GetFileName(openFileDialog.FileName);
-                    listBoxConfigs.Items.Add(new ConfigItem(fileName, openFileDialog.FileName));
-                    listBoxConfigs.SelectedIndex = listBoxConfigs.Items.Count - 1;
-                    UpdateConfigPreview();
-                }
-            }
-        }
-
-        private void listBoxConfigs_SelectedIndexChanged(object sender, EventArgs e)
+        // Metoda se poziva kada se promeni radio button izbor
+        private void OnDatabaseTypeChanged(object sender, EventArgs e)
         {
             UpdateConfigPreview();
-        }
-
-        private void btnCreateNew_Click(object sender, EventArgs e)
-        {
-            using (var createConfigForm = new CreateConfigForm())
-            {
-                if (createConfigForm.ShowDialog() == DialogResult.OK)
-                {
-                    LoadAvailableConfigs();
-                    
-                    // Selektuj novokteani config
-                    for (int i = 0; i < listBoxConfigs.Items.Count; i++)
-                    {
-                        if (listBoxConfigs.Items[i] is ConfigItem item && 
-                            item.FilePath == createConfigForm.CreatedConfigPath)
-                        {
-                            listBoxConfigs.SelectedIndex = i;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// Helper klasa za config item
-    /// </summary>
-    public class ConfigItem
-    {
-        public string DisplayName { get; }
-        public string FilePath { get; }
-
-        public ConfigItem(string displayName, string filePath)
-        {
-            DisplayName = displayName;
-            FilePath = filePath;
-        }
-
-        public override string ToString()
-        {
-            return DisplayName;
         }
     }
 }

@@ -28,12 +28,6 @@ static class Program
                     // Pokreni glavnu aplikaciju
                     Application.Run(new MainForm());
                 }
-                else
-                {
-                    // Korisnik je otkazao izbor config-a
-                    MessageBox.Show("Aplikacija se zatvarva jer nije izabrana konfiguracija.", 
-                                  "Informacija", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
             }
         }
         catch (Exception ex)

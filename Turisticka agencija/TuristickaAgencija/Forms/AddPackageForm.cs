@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using TuristickaAgencija.Models;
+using TuristickaAgencija.Packages;
 
 namespace TuristickaAgencija.Forms
 {
@@ -136,22 +137,16 @@ namespace TuristickaAgencija.Forms
             {
                 case AranzmanZaMore more:
                     more.VrstaSmestaja = "Hotel";
-                    more.ZvezdiceHotela = 3;
-                    more.UkljucenDorucak = true;
                     break;
 
                 case AranzmanZaPlanine planine:
                     planine.VrstaSmestaja = "Hotel";
                     planine.DodatneAktivnosti = "Šetnja prirodom";
-                    planine.VodicUsluge = false;
-                    planine.SkijaskaOprema = false;
                     break;
 
                 case Ekskurzija ekskurzija:
                     ekskurzija.Vodic = "Lokalni vodič";
                     ekskurzija.Trajanje = package.BrojDana;
-                    ekskurzija.ObilasciMesta = "Glavne znamenitosti";
-                    ekskurzija.UkljucenUlaznice = true;
                     break;
 
                 case Krstarenje krstarenje:
@@ -159,7 +154,6 @@ namespace TuristickaAgencija.Forms
                     krstarenje.Ruta = "Mediteranska ruta";
                     krstarenje.DatumPolaska = DateTime.Now.AddDays(30);
                     krstarenje.TipKabine = "Standardna";
-                    krstarenje.AllInclusive = false;
                     break;
             }
         }

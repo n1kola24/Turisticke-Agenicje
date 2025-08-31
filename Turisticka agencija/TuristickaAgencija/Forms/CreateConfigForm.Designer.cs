@@ -96,7 +96,7 @@ namespace TuristickaAgencija.Forms
             this.cmbDatabaseType.Name = "cmbDatabaseType";
             this.cmbDatabaseType.Size = new System.Drawing.Size(120, 21);
             this.cmbDatabaseType.TabIndex = 4;
-            this.cmbDatabaseType.SelectedIndexChanged += new System.EventHandler(this.cmbDatabaseType_SelectedIndexChanged);
+            //this.cmbDatabaseType.SelectedIndexChanged += new System.EventHandler(this.cmbDatabaseType_SelectedIndexChanged);
             
             // 
             // labelConnectionString
@@ -185,7 +185,9 @@ namespace TuristickaAgencija.Forms
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(434, 271);
+            this.ClientSize = new System.Drawing.Size(700, 500);
+            this.Size = new System.Drawing.Size(700, 500);
+            this.MinimumSize = new System.Drawing.Size(700, 500);
             this.Controls.Add(this.btnCancel);
             this.Controls.Add(this.btnSave);
             this.Controls.Add(this.btnTest);
