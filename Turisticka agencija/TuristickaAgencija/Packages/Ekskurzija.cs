@@ -3,9 +3,6 @@ using TuristickaAgencija.Models;
 
 namespace TuristickaAgencija.Packages
 {
-    /// <summary>
-    /// Ekskurzija - sadrži destinaciju, tip prevoza, vodiča, trajanje
-    /// </summary>
     public class Ekskurzija : Package
     {
         [Required]

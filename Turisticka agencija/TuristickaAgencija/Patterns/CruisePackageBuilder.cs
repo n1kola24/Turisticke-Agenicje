@@ -4,9 +4,6 @@ using TuristickaAgencija.Packages;
 
 namespace TuristickaAgencija.Patterns
 {
-    /// <summary>
-    /// Konkretni Builder za Krstarenje
-    /// </summary>
     public class CruisePackageBuilder : PackageBuilder
     {
         private Krstarenje CruisePackage => (Krstarenje)_package;
@@ -16,36 +13,24 @@ namespace TuristickaAgencija.Patterns
             return new Krstarenje();
         }
 
-        /// <summary>
-        /// Postavlja brod za krstarenje
-        /// </summary>
         public CruisePackageBuilder SetShip(string brod)
         {
             CruisePackage.Brod = brod;
             return this;
         }
 
-        /// <summary>
-        /// Postavlja rutu krstarenja
-        /// </summary>
         public CruisePackageBuilder SetRoute(string ruta)
         {
             CruisePackage.Ruta = ruta;
             return this;
         }
 
-        /// <summary>
-        /// Postavlja datum polaska
-        /// </summary>
         public CruisePackageBuilder SetDepartureDate(DateTime datumPolaska)
         {
             CruisePackage.DatumPolaska = datumPolaska;
             return this;
         }
 
-        /// <summary>
-        /// Postavlja tip kabine
-        /// </summary>
         public CruisePackageBuilder SetCabinType(string tipKabine)
         {
             CruisePackage.TipKabine = tipKabine;

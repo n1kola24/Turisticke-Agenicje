@@ -4,9 +4,6 @@ using TuristickaAgencija.Models;
 
 namespace TuristickaAgencija.Packages
 {
-    /// <summary>
-    /// Krstarenje - sadrži brod, rutu, datum polaska, tip kabine
-    /// </summary>
     public class Krstarenje : Package
     {
         [Required]

@@ -3,9 +3,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace TuristickaAgencija.Models
 {
-    /// <summary>
-    /// Bazna klasa za turistički paket
-    /// </summary>
     public abstract class Package
     {
         [Key]
@@ -49,11 +46,4 @@ namespace TuristickaAgencija.Models
             return $"{Naziv} - {VrstaPaketa} ({Cena:C})";
         }
     }
-}
-
-// Re-export package klasa za kompatibilnost
-namespace TuristickaAgencija.Models
-{
-    // Package klase su sada u TuristickaAgencija.Packages namespace-u
-    // Ovaj fajl zadržava only baznu Package klasu
 }

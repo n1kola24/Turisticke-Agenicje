@@ -3,9 +3,6 @@ using TuristickaAgencija.Models;
 
 namespace TuristickaAgencija.Packages
 {
-    /// <summary>
-    /// Aranžman za planine - sadrži destinaciju, tip prevoza, vrstu smeštaja, dodatne aktivnosti
-    /// </summary>
     public class AranzmanZaPlanine : Package
     {
         [Required]
