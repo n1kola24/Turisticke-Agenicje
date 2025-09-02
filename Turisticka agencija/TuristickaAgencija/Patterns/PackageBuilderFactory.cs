@@ -4,8 +4,6 @@ namespace TuristickaAgencija.Patterns
 {
     public static class PackageBuilderFactory
     {
-        /// <param name="packageType">Tip paketa (More, Planine, Ekskurzija, Krstarenje)</param>
-        /// <returns>Odgovarajući PackageBuilder</returns>
         public static PackageBuilder CreateBuilder(string packageType)
         {
             return packageType?.ToLower() switch

@@ -37,9 +37,6 @@ namespace TuristickaAgencija.Patterns
             return builder.Build();
         }
 
-        /// <summary>
-        /// Kreira kompletan aranžman za planine
-        /// </summary>
         public Package CreateMountainPackage(string naziv, decimal cena, string destinacija, 
             string tipPrevoza, int brojDana, string vrstaSmestaja, string dodatneAktivnosti, string opis = "")
         {
@@ -59,9 +56,6 @@ namespace TuristickaAgencija.Patterns
             return builder.Build();
         }
 
-        /// <summary>
-        /// Kreira kompletnu ekskurziju
-        /// </summary>
         public Package CreateExcursionPackage(string naziv, decimal cena, string destinacija, 
             string tipPrevoza, int brojDana, string vodic, string opis = "")
         {
@@ -76,14 +70,11 @@ namespace TuristickaAgencija.Patterns
                 .SetActive(true);
             
             builder.SetGuide(vodic);
-            builder.SetDurationDays(brojDana); // Sinhronizuje sa osnovnim brojem dana
+            builder.SetDurationDays(brojDana);
             
             return builder.Build();
         }
 
-        /// <summary>
-        /// Kreira kompletno krstarenje
-        /// </summary>
         public Package CreateCruisePackage(string naziv, decimal cena, string destinacija, 
             string tipPrevoza, int brojDana, string brod, string ruta, DateTime datumPolaska, 
             string tipKabine, string opis = "")
@@ -106,9 +97,6 @@ namespace TuristickaAgencija.Patterns
             return builder.Build();
         }
 
-        /// <summary>
-        /// Kreira standardni paket na osnovu tipa
-        /// </summary>
         public Package CreateStandardPackage(string tipPaketa, string naziv, decimal cena, 
             string destinacija, string tipPrevoza, int brojDana, string opis = "")
         {
