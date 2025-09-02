@@ -1,18 +1,17 @@
 using System.ComponentModel;
 using TuristickaAgencija.Models;
 using TuristickaAgencija.Packages;
+using TuristickaAgencija.Patterns;
 
 namespace TuristickaAgencija.Forms
 {
-    /// <summary>
-    /// Form za dodavanje/izmenu paketa (jednostavna verzija)
-    /// </summary>
     public partial class AddPackageForm : Form
     {
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Package? Package { get; private set; }
         private readonly bool _isEditMode;
+        private readonly PackageDirector _director = new PackageDirector();
 
         public AddPackageForm(Package? package = null)
         {
@@ -107,54 +106,53 @@ namespace TuristickaAgencija.Forms
             var opis = txtOpis.Text.Trim();
             var brojDana = (int)nudBrojDana.Value;
 
-            // Koristi jednostavan pristup za sada - Builder Pattern je implementiran ali komplikovan
-            Package = vrstaPaketa switch
+            try
             {
-                "More" => new AranzmanZaMore(),
-                "Planine" => new AranzmanZaPlanine(),
-                "Ekskurzija" => new Ekskurzija(),
-                "Krstarenje" => new Krstarenje(),
-                _ => new AranzmanZaMore()
-            };
+                Package = vrstaPaketa.ToLower() switch
+                {
+                    "more" => _director.CreateSeaPackage(naziv, cena, destinacija, prevoz, brojDana, "Hotel", opis),
+                    "planine" => _director.CreateMountainPackage(naziv, cena, destinacija, prevoz, brojDana, "Hotel", "Šetnja prirodom", opis),
+                    "ekskurzija" => _director.CreateExcursionPackage(naziv, cena, destinacija, prevoz, brojDana, "Lokalni vodič", opis),
+                    "krstarenje" => _director.CreateCruisePackage(naziv, cena, destinacija, prevoz, brojDana, "Turistički brod", 
+                        "Standardna ruta", DateTime.Now.AddDays(30), "Standardna kabina", opis),
+                    _ => _director.CreateStandardPackage(vrstaPaketa, naziv, cena, destinacija, prevoz, brojDana, opis)
+                };
 
-            // Set basic properties
-            Package.Naziv = naziv;
-            Package.Cena = cena;
-            Package.VrstaPaketa = vrstaPaketa;
-            Package.Opis = opis;
-            Package.Destinacija = destinacija;
-            Package.TipPrevoza = prevoz;
-            Package.BrojDana = brojDana;
-            Package.Aktivan = true;
-
-            // Set default specific properties based on type
-            SetDefaultSpecificProperties(Package);
+                Package.VrstaPaketa = vrstaPaketa;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri kreiranju paketa: {ex.Message}", 
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                throw;
+            }
         }
 
-        private void SetDefaultSpecificProperties(Package package)
+        /// Alternativna metoda koja koristi PackageBuilderFactory
+        /// Može se koristiti za naprednu konfiguraciju paketa
+        private Package CreatePackageWithFactory(string tipPaketa, string naziv, decimal cena, 
+            string destinacija, string prevoz, int brojDana, string opis)
         {
-            switch (package)
+            try
             {
-                case AranzmanZaMore more:
-                    more.VrstaSmestaja = "Hotel";
-                    break;
+                var builder = PackageBuilderFactory.CreateBuilderSafe(tipPaketa);
+                
+                var package = builder
+                    .SetName(naziv)
+                    .SetPrice(cena)
+                    .SetDestination(destinacija)
+                    .SetTransport(prevoz)
+                    .SetDuration(brojDana)
+                    .SetDescription(opis)
+                    .SetActive(true)
+                    .Build();
 
-                case AranzmanZaPlanine planine:
-                    planine.VrstaSmestaja = "Hotel";
-                    planine.DodatneAktivnosti = "Šetnja prirodom";
-                    break;
-
-                case Ekskurzija ekskurzija:
-                    ekskurzija.Vodic = "Lokalni vodič";
-                    ekskurzija.Trajanje = package.BrojDana;
-                    break;
-
-                case Krstarenje krstarenje:
-                    krstarenje.Brod = "Turisti brod";
-                    krstarenje.Ruta = "Mediteranska ruta";
-                    krstarenje.DatumPolaska = DateTime.Now.AddDays(30);
-                    krstarenje.TipKabine = "Standardna";
-                    break;
+                package.VrstaPaketa = tipPaketa;
+                return package;
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"Greška pri kreiranju paketa pomoću Factory: {ex.Message}", ex);
             }
         }
 

@@ -11,9 +11,10 @@ namespace TuristickaAgencija.Patterns
             Reset();
         }
 
-        public virtual void Reset()
+        public virtual PackageBuilder Reset()
         {
             _package = CreatePackage();
+            return this;
         }
 
         protected abstract Package CreatePackage();
@@ -69,7 +70,7 @@ namespace TuristickaAgencija.Patterns
         public virtual Package Build()
         {
             var result = _package;
-            Reset();
+            
             return result;
         }
 

@@ -38,7 +38,6 @@ namespace TuristickaAgencija.Models
 
         public bool Aktivan { get; set; } = true;
 
-        // Navigation properties
         public virtual ICollection<Reservation> Rezervacije { get; set; } = new List<Reservation>();
 
         public override string ToString()
