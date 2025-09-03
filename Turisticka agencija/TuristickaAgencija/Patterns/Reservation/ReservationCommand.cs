@@ -3,10 +3,6 @@ using TuristickaAgencija.DataAccess;
 
 namespace TuristickaAgencija.Patterns
 {
-    /// <summary>
-    /// Command Pattern - Apstraktna komanda za rezervacije
-    /// Omogućava enkapsulaciju zahteva kao objekat, omogućavajući undo/redo funkcionalnosti
-    /// </summary>
     public abstract class ReservationCommand
     {
         protected readonly ReservationRepository _reservationRepository;
@@ -17,31 +13,15 @@ namespace TuristickaAgencija.Patterns
         {
             _reservationRepository = reservationRepository;
         }
-
-        /// <summary>
-        /// Izvršava komandu
-        /// </summary>
         public abstract Task<bool> ExecuteAsync();
 
-        /// <summary>
-        /// Poništava komandu (undo)
-        /// </summary>
         public abstract Task<bool> UndoAsync();
 
-        /// <summary>
-        /// Proverava da li je komanda izvršena
-        /// </summary>
         public bool IsExecuted => _isExecuted;
 
-        /// <summary>
-        /// Dobija rezervaciju povezanu sa komandom
-        /// </summary>
         public Reservation? GetReservation() => _reservation;
     }
 
-    /// <summary>
-    /// Konkretna komanda za dodavanje rezervacije
-    /// </summary>
     public class AddReservationCommand : ReservationCommand
     {
         public AddReservationCommand(ReservationRepository reservationRepository, Reservation reservation)
@@ -98,9 +78,6 @@ namespace TuristickaAgencija.Patterns
         }
     }
 
-    /// <summary>
-    /// Konkretna komanda za brisanje rezervacije
-    /// </summary>
     public class RemoveReservationCommand : ReservationCommand
     {
         private Reservation? _backupReservation;
@@ -179,9 +156,6 @@ namespace TuristickaAgencija.Patterns
         }
     }
 
-    /// <summary>
-    /// Konkretna komanda za otkazivanje rezervacije
-    /// </summary>
     public class CancelReservationCommand : ReservationCommand
     {
         private readonly string _razlogOtkazivanja;
@@ -252,9 +226,6 @@ namespace TuristickaAgencija.Patterns
         }
     }
 
-    /// <summary>
-    /// Konkretna komanda za ažuriranje rezervacije
-    /// </summary>
     public class UpdateReservationCommand : ReservationCommand
     {
         private readonly Reservation _updatedReservation;
@@ -347,9 +318,6 @@ namespace TuristickaAgencija.Patterns
         }
     }
 
-    /// <summary>
-    /// Invoker - Upravlja komandama i omogućava undo/redo funkcionalnosti
-    /// </summary>
     public class ReservationCommandManager
     {
         private readonly Stack<ReservationCommand> _executedCommands;
@@ -363,9 +331,6 @@ namespace TuristickaAgencija.Patterns
             _maxHistorySize = maxHistorySize;
         }
 
-        /// <summary>
-        /// Izvršava komandu i dodaje je u istoriju
-        /// </summary>
         public async Task<bool> ExecuteCommandAsync(ReservationCommand command)
         {
             try
@@ -401,9 +366,6 @@ namespace TuristickaAgencija.Patterns
             }
         }
 
-        /// <summary>
-        /// Poništava poslednju komandu (undo)
-        /// </summary>
         public async Task<bool> UndoAsync()
         {
             try
@@ -435,9 +397,6 @@ namespace TuristickaAgencija.Patterns
             }
         }
 
-        /// <summary>
-        /// Ponovo izvršava poništenu komandu (redo)
-        /// </summary>
         public async Task<bool> RedoAsync()
         {
             try
@@ -469,19 +428,10 @@ namespace TuristickaAgencija.Patterns
             }
         }
 
-        /// <summary>
-        /// Proverava da li je moguć undo
-        /// </summary>
         public bool CanUndo => _executedCommands.Count > 0;
 
-        /// <summary>
-        /// Proverava da li je moguć redo
-        /// </summary>
         public bool CanRedo => _undoneCommands.Count > 0;
 
-        /// <summary>
-        /// Briše svu istoriju komandi
-        /// </summary>
         public void ClearHistory()
         {
             _executedCommands.Clear();
@@ -489,14 +439,8 @@ namespace TuristickaAgencija.Patterns
             Console.WriteLine("🧹 Istorija komandi je obrisana.");
         }
 
-        /// <summary>
-        /// Dobija broj izvršenih komandi u istoriji
-        /// </summary>
         public int ExecutedCommandsCount => _executedCommands.Count;
 
-        /// <summary>
-        /// Dobija broj poništenih komandi u istoriji
-        /// </summary>
         public int UndoneCommandsCount => _undoneCommands.Count;
     }
 }
