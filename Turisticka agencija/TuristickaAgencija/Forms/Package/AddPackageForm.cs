@@ -26,8 +26,7 @@ namespace TuristickaAgencija.Forms
             // Inicijalizacija repozitorijuma destinacija (isti mehanizam kao u PackageForm)
             var config = ConfigurationManager.Instance;
             var dbConnectionWrapper = DatabaseConnectionFactory.CreateConnection(config.ConnectionString);
-            var dbConnection = dbConnectionWrapper.GetConnectionAsync().Result; // sinhrono dobijamo pravi IDbConnection
-            _destinationRepository = new DestinationRepository(dbConnection);
+            _destinationRepository = new DestinationRepository(dbConnectionWrapper);
 
 
 
@@ -61,9 +60,20 @@ namespace TuristickaAgencija.Forms
             try
             {
                 var destinacije = (await _destinationRepository.GetAllAsync()).ToList();
-                cmbDestinacija.DataSource = destinacije;
+                
+                // Dodaj default opciju na početak liste
+                var defaultOption = new Destination { Id = -1, Naziv = "Izaberite destinaciju" };
+                var allDestinations = new List<Destination> { defaultOption };
+                allDestinations.AddRange(destinacije);
+                
+                cmbDestinacija.DataSource = allDestinations;
                 cmbDestinacija.DisplayMember = nameof(Destination.Naziv);
                 cmbDestinacija.ValueMember = nameof(Destination.Id);
+                
+                // Postavi default selekciju
+                cmbDestinacija.SelectedIndex = 0;
+                
+                
             }
             catch (Exception ex)
             {
@@ -71,6 +81,8 @@ namespace TuristickaAgencija.Forms
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
+
+        
 
         private void LoadPackageData()
         {
@@ -142,27 +154,13 @@ namespace TuristickaAgencija.Forms
             Package.VrstaPaketa = vrstaPaketa;
         }
 
-        private async void btnAddDestination_Click(object? sender, EventArgs e)
-        {
-            using var form = new AddDestinationForm();
-            if (form.ShowDialog() == DialogResult.OK && form.Destination != null)
-            {
-                var newDest = await _destinationRepository.AddAsync(form.Destination);
-                await Task.Yield(); // odmah potom refresh
-                LoadDestinations();
-                // pokušaj selekcije po Id (ako data source već sadrži novu destinaciju)
-                cmbDestinacija.SelectedValue = newDest.Id;
-                // fallback: po tekstu
-                if (cmbDestinacija.SelectedValue == null)
-                    cmbDestinacija.Text = newDest.Naziv;
-            }
-        }
-
         private void btnCancel_Click(object? sender, EventArgs e)
         {
             DialogResult = DialogResult.Cancel;
             Close();
         }
+
+        
 
         private bool ValidateInput()
         {
@@ -174,7 +172,8 @@ namespace TuristickaAgencija.Forms
             if (nudCena.Value <= 0)
                 errors.Add("Cena mora biti pozitivna.");
 
-            if (string.IsNullOrWhiteSpace(cmbDestinacija.Text))
+            if (string.IsNullOrWhiteSpace(cmbDestinacija.Text) || 
+                cmbDestinacija.SelectedItem is Destination selectedDest && selectedDest.Id == -1)
                 errors.Add("Destinacija je obavezno polje.");
 
             if (cmbVrstaPaketa.SelectedItem == null)

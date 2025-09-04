@@ -32,10 +32,12 @@ namespace TuristickaAgencija.Forms
             this.btnAddPackage = new System.Windows.Forms.Button();
             this.btnEditPackage = new System.Windows.Forms.Button();
             this.btnDeletePackage = new System.Windows.Forms.Button();
+            this.btnViewDestinations = new System.Windows.Forms.Button();
             this.txtSearch = new System.Windows.Forms.TextBox();
             this.labelSearch = new System.Windows.Forms.Label();
             this.cmbPackageType = new System.Windows.Forms.ComboBox();
             this.labelType = new System.Windows.Forms.Label();
+            this.chkPopularDestinations = new System.Windows.Forms.CheckBox();
             this.panel1 = new System.Windows.Forms.Panel();
             this.panel2 = new System.Windows.Forms.Panel();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridViewPackages)).BeginInit();
@@ -93,6 +95,17 @@ namespace TuristickaAgencija.Forms
             this.btnDeletePackage.Click += new System.EventHandler(this.btnDeletePackage_Click);
             
             // 
+            // btnViewDestinations
+            // 
+            this.btnViewDestinations.Location = new System.Drawing.Point(350, 12);
+            this.btnViewDestinations.Name = "btnViewDestinations";
+            this.btnViewDestinations.Size = new System.Drawing.Size(120, 30);
+            this.btnViewDestinations.TabIndex = 4;
+            this.btnViewDestinations.Text = "Pregled destinacija";
+            this.btnViewDestinations.UseVisualStyleBackColor = true;
+            this.btnViewDestinations.Click += new System.EventHandler(this.btnViewDestinations_Click);
+            
+            // 
             // txtSearch
             // 
             this.txtSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
@@ -132,6 +145,19 @@ namespace TuristickaAgencija.Forms
             this.cmbPackageType.SelectedIndexChanged += new System.EventHandler(this.cmbPackageType_SelectedIndexChanged);
             
             // 
+            // chkPopularDestinations
+            // 
+            this.chkPopularDestinations.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.chkPopularDestinations.AutoSize = true;
+            this.chkPopularDestinations.Location = new System.Drawing.Point(480, 19);
+            this.chkPopularDestinations.Name = "chkPopularDestinations";
+            this.chkPopularDestinations.Size = new System.Drawing.Size(44, 17);
+            this.chkPopularDestinations.TabIndex = 8;
+            this.chkPopularDestinations.Text = "Popularne destinacije";
+            this.chkPopularDestinations.UseVisualStyleBackColor = true;
+            this.chkPopularDestinations.CheckedChanged += new System.EventHandler(this.chkPopularDestinations_CheckedChanged);
+            
+            // 
             // labelType
             // 
             this.labelType.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
@@ -148,10 +174,12 @@ namespace TuristickaAgencija.Forms
             this.panel1.Controls.Add(this.btnAddPackage);
             this.panel1.Controls.Add(this.btnEditPackage);
             this.panel1.Controls.Add(this.btnDeletePackage);
+            this.panel1.Controls.Add(this.btnViewDestinations);
             this.panel1.Controls.Add(this.txtSearch);
             this.panel1.Controls.Add(this.labelSearch);
             this.panel1.Controls.Add(this.cmbPackageType);
             this.panel1.Controls.Add(this.labelType);
+            this.panel1.Controls.Add(this.chkPopularDestinations);
             this.panel1.Dock = System.Windows.Forms.DockStyle.Top;
             this.panel1.Location = new System.Drawing.Point(0, 0);
             this.panel1.Name = "panel1";
@@ -194,10 +222,12 @@ namespace TuristickaAgencija.Forms
         private System.Windows.Forms.Button btnAddPackage;
         private System.Windows.Forms.Button btnEditPackage;
         private System.Windows.Forms.Button btnDeletePackage;
+        private System.Windows.Forms.Button btnViewDestinations;
         private System.Windows.Forms.TextBox txtSearch;
         private System.Windows.Forms.Label labelSearch;
         private System.Windows.Forms.ComboBox cmbPackageType;
         private System.Windows.Forms.Label labelType;
+        private System.Windows.Forms.CheckBox chkPopularDestinations;
         private System.Windows.Forms.Panel panel1;
         private System.Windows.Forms.Panel panel2;
     }

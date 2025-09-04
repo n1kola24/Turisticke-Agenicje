@@ -11,6 +11,7 @@ namespace TuristickaAgencija.Forms
     {
         private readonly NotificationService _notificationService;
         private readonly PackageRepository _packageRepository;
+        private readonly DestinationRepository _destinationRepository;
         private List<Package> _packages;
 
         public PackageForm()
@@ -22,8 +23,41 @@ namespace TuristickaAgencija.Forms
             
             // Initialize database connection and repository
             var config = ConfigurationManager.Instance;
-            var dbConnection = DatabaseConnectionFactory.CreateConnection(config.ConnectionString);
-            _packageRepository = new PackageRepository(dbConnection);
+            
+            if (config == null)
+            {
+                MessageBox.Show("ConfigurationManager je null.", 
+                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            
+            if (string.IsNullOrEmpty(config.ConnectionString))
+            {
+                MessageBox.Show("Connection string je prazan.", 
+                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            
+            try
+            {
+                var dbConnectionWrapper = DatabaseConnectionFactory.CreateConnection(config.ConnectionString);
+                
+                if (dbConnectionWrapper == null)
+                {
+                    MessageBox.Show("Greška pri kreiranju konekcije sa bazom podataka.", 
+                                  "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+                
+                _packageRepository = new PackageRepository(dbConnectionWrapper);
+                _destinationRepository = new DestinationRepository(dbConnectionWrapper);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri inicijalizaciji baze podataka: {ex.Message}", 
+                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
             
             InitializeForm();
         }
@@ -216,67 +250,129 @@ namespace TuristickaAgencija.Forms
 
         private async void txtSearch_TextChanged(object sender, EventArgs e)
         {
-            var searchText = txtSearch.Text.Trim();
-            if (string.IsNullOrWhiteSpace(searchText))
-            {
-                RefreshPackageList();
-            }
-            else
-            {
-                try
-                {
-                    // Koristi database search ako je search text dovoljno dugačak
-                    if (searchText.Length >= 2)
-                    {
-                        var searchResults = await _packageRepository.SearchAsync(searchText);
-                        dataGridViewPackages.DataSource = searchResults.ToList();
-                        UpdateStatusMessage($"Pronađeno {searchResults.Count()} paketa za pretragu '{searchText}'.");
-                    }
-                    else
-                    {
-                        // Za kratke search termine koristi lokalnu pretragu
-                        var filteredPackages = _packages.Where(p =>
-                            p.Naziv.ToLower().Contains(searchText.ToLower()) ||
-                            p.Destinacija.ToLower().Contains(searchText.ToLower()) ||
-                            p.VrstaPaketa.ToLower().Contains(searchText.ToLower())
-                        ).ToList();
-
-                        dataGridViewPackages.DataSource = filteredPackages;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error during search: {ex.Message}");
-                    // Fallback na lokalnu pretragu
-                    RefreshPackageList();
-                }
-            }
+            await ApplyFilters();
         }
 
         private async void cmbPackageType_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (cmbPackageType.SelectedItem != null)
+            await ApplyFilters();
+        }
+
+        private async void chkPopularDestinations_CheckedChanged(object sender, EventArgs e)
+        {
+            await ApplyFilters();
+        }
+
+        private async Task ApplyFilters()
+        {
+            try
             {
-                var selectedType = cmbPackageType.SelectedItem.ToString();
-                
-                if (selectedType == "Svi tipovi")
+                var filteredPackages = _packages.AsEnumerable();
+
+                // Filter po tipu paketa
+                if (cmbPackageType.SelectedItem != null && cmbPackageType.SelectedItem.ToString() != "Svi tipovi")
                 {
-                    RefreshPackageList();
-                }
-                else
-                {
+                    var selectedType = cmbPackageType.SelectedItem.ToString();
                     try
                     {
-                        var filteredPackages = await _packageRepository.GetByTypeAsync(selectedType);
-                        dataGridViewPackages.DataSource = filteredPackages.ToList();
-                        UpdateStatusMessage($"Prikazano {filteredPackages.Count()} paketa tipa '{selectedType}'.");
+                        var typeFilteredPackages = await _packageRepository.GetByTypeAsync(selectedType);
+                        filteredPackages = filteredPackages.Where(p => 
+                            typeFilteredPackages.Any(tp => tp.Id == p.Id));
                     }
                     catch (Exception ex)
                     {
                         Console.WriteLine($"Error filtering by type: {ex.Message}");
-                        RefreshPackageList();
+                        // Fallback na lokalnu pretragu
+                        filteredPackages = filteredPackages.Where(p => p.VrstaPaketa == selectedType);
                     }
                 }
+
+                // Filter po popularnim destinacijama
+                if (chkPopularDestinations.Checked)
+                {
+                    try
+                    {
+                        var allDestinations = await _destinationRepository.GetAllAsync();
+                        var popularDestinations = allDestinations.Where(d => d.Popularna).ToList();
+                        
+                        if (popularDestinations.Any())
+                        {
+                            var popularDestinationNames = popularDestinations.Select(d => d.Naziv).ToList();
+                            filteredPackages = filteredPackages.Where(p => 
+                                popularDestinationNames.Contains(p.Destinacija));
+                        }
+                        else
+                        {
+                            // Ako nema popularnih destinacija, prikaži praznu listu
+                            filteredPackages = Enumerable.Empty<Package>();
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error filtering by popular destinations: {ex.Message}");
+                        // Fallback - prikaži sve pakete
+                    }
+                }
+
+                // Filter po pretrazi
+                var searchText = txtSearch.Text.Trim();
+                if (!string.IsNullOrWhiteSpace(searchText))
+                {
+                    if (searchText.Length >= 2)
+                    {
+                        try
+                        {
+                            var searchResults = await _packageRepository.SearchAsync(searchText);
+                            var searchResultIds = searchResults.Select(sr => sr.Id).ToList();
+                            filteredPackages = filteredPackages.Where(p => searchResultIds.Contains(p.Id));
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Error during search: {ex.Message}");
+                            // Fallback na lokalnu pretragu
+                            filteredPackages = filteredPackages.Where(p =>
+                                p.Naziv.ToLower().Contains(searchText.ToLower()) ||
+                                p.Destinacija.ToLower().Contains(searchText.ToLower()) ||
+                                p.VrstaPaketa.ToLower().Contains(searchText.ToLower())
+                            );
+                        }
+                    }
+                    else
+                    {
+                        // Za kratke search termine koristi lokalnu pretragu
+                        filteredPackages = filteredPackages.Where(p =>
+                            p.Naziv.ToLower().Contains(searchText.ToLower()) ||
+                            p.Destinacija.ToLower().Contains(searchText.ToLower()) ||
+                            p.VrstaPaketa.ToLower().Contains(searchText.ToLower())
+                        );
+                    }
+                }
+
+                var resultList = filteredPackages.ToList();
+                dataGridViewPackages.DataSource = resultList;
+
+                // Ažuriraj status poruku
+                var filterMessages = new List<string>();
+                if (cmbPackageType.SelectedItem != null && cmbPackageType.SelectedItem.ToString() != "Svi tipovi")
+                    filterMessages.Add($"tip: {cmbPackageType.SelectedItem}");
+                if (chkPopularDestinations.Checked)
+                    filterMessages.Add("popularne destinacije");
+                if (!string.IsNullOrWhiteSpace(searchText))
+                    filterMessages.Add($"pretraga: '{searchText}'");
+
+                if (filterMessages.Any())
+                {
+                    UpdateStatusMessage($"Prikazano {resultList.Count} paketa ({string.Join(", ", filterMessages)})");
+                }
+                else
+                {
+                    UpdateStatusMessage($"Prikazano {resultList.Count} paketa");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error applying filters: {ex.Message}");
+                RefreshPackageList();
             }
         }
 
@@ -304,6 +400,31 @@ namespace TuristickaAgencija.Forms
         {
             // Pošalji poruku kroz notification sistem
             Console.WriteLine($"PackageForm: {message}");
+        }
+
+        private async void btnViewDestinations_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                // Proveri da li je repository inicijalizovan
+                if (_destinationRepository == null)
+                {
+                    MessageBox.Show("Repository za destinacije nije inicijalizovan.", 
+                                  "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                // Koristi postojeći repository koji već ima pravilnu konekciju
+                using (var destinationsForm = new DestinationsViewForm(_destinationRepository))
+                {
+                    destinationsForm.ShowDialog();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri prikazivanju destinacija: {ex.Message}\n\nDetalji: {ex.StackTrace}", 
+                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)

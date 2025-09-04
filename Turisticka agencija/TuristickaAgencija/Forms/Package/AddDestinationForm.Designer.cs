@@ -1,8 +1,16 @@
+using TuristickaAgencija.Models;
+
 namespace TuristickaAgencija.Forms
 {
     partial class AddDestinationForm
     {
         private System.ComponentModel.IContainer? components = null;
+        private Destination _destination = new Destination();
+        public Destination Destination 
+        { 
+            get => _destination; 
+            private set => _destination = value; 
+        }
         private TextBox txtNaziv = null!;
         private TextBox txtZemlja = null!;
         private TextBox txtRegion = null!;
@@ -60,13 +68,13 @@ namespace TuristickaAgencija.Forms
             // btnSave
             btnSave.Location = new Point(30, 290);
             btnSave.Size = new Size(120, 30);
-            btnSave.Text = "Sa?uvaj";
+            btnSave.Text = "Sačuvaj";
             btnSave.Click += btnSave_Click;
 
             // btnCancel
             btnCancel.Location = new Point(170, 290);
             btnCancel.Size = new Size(120, 30);
-            btnCancel.Text = "Otka�i";
+            btnCancel.Text = "Otkaži";
             btnCancel.Click += btnCancel_Click;
 
             // Form
