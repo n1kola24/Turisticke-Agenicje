@@ -3,6 +3,8 @@ using TuristickaAgencija.Models;
 using TuristickaAgencija.DataAccess;
 using TuristickaAgencija.Patterns;
 
+using PackageModel = TuristickaAgencija.Models.Package;
+
 namespace TuristickaAgencija.Forms
 {
     /// <summary>

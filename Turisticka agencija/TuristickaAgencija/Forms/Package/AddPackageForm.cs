@@ -2,26 +2,41 @@ using System.ComponentModel;
 using TuristickaAgencija.Models;
 using TuristickaAgencija.Packages;
 using TuristickaAgencija.Patterns;
+using TuristickaAgencija.DataAccess;
 
 namespace TuristickaAgencija.Forms
 {
+    /// <summary>
+    /// Forma za dodavanje/izmenu paketa; sada koristi ComboBox destinacija i dugme za dodavanje nove destinacije.
+    /// </summary>
     public partial class AddPackageForm : Form
     {
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Package? Package { get; private set; }
+
         private readonly bool _isEditMode;
         private readonly PackageDirector _director = new PackageDirector();
+        private readonly DestinationRepository _destinationRepository;
 
         public AddPackageForm(Package? package = null)
         {
             InitializeComponent();
-            
+
+            // Inicijalizacija repozitorijuma destinacija (isti mehanizam kao u PackageForm)
+            var config = ConfigurationManager.Instance;
+            var dbConnectionWrapper = DatabaseConnectionFactory.CreateConnection(config.ConnectionString);
+            var dbConnection = dbConnectionWrapper.GetConnectionAsync().Result; // sinhrono dobijamo pravi IDbConnection
+            _destinationRepository = new DestinationRepository(dbConnection);
+
+
+
             _isEditMode = package != null;
             Package = package;
-            
+
             InitializeForm();
-            
+            LoadDestinations();
+
             if (_isEditMode && Package != null)
             {
                 LoadPackageData();
@@ -30,16 +45,31 @@ namespace TuristickaAgencija.Forms
 
         private void InitializeForm()
         {
-            this.Text = _isEditMode ? "Izmeni paket" : "Dodaj novi paket";
-            this.Size = new Size(570, 550);
-            this.StartPosition = FormStartPosition.CenterParent;
-            this.FormBorderStyle = FormBorderStyle.FixedDialog;
-            this.MaximizeBox = false;
-            this.MinimizeBox = false;
-            
-            // Set default values for combo boxes
-            cmbVrstaPaketa.SelectedIndex = 0;
-            cmbTipPrevoza.SelectedIndex = 0;
+            Text = _isEditMode ? "Izmeni paket" : "Dodaj novi paket";
+            StartPosition = FormStartPosition.CenterParent;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+
+            // podrazumevane vrednosti
+            if (cmbVrstaPaketa.Items.Count > 0) cmbVrstaPaketa.SelectedIndex = 0;
+            if (cmbTipPrevoza.Items.Count > 0) cmbTipPrevoza.SelectedIndex = 0;
+        }
+
+        private async void LoadDestinations()
+        {
+            try
+            {
+                var destinacije = (await _destinationRepository.GetAllAsync()).ToList();
+                cmbDestinacija.DataSource = destinacije;
+                cmbDestinacija.DisplayMember = nameof(Destination.Naziv);
+                cmbDestinacija.ValueMember = nameof(Destination.Id);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri učitavanju destinacija: {ex.Message}", "Greška",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void LoadPackageData()
@@ -50,36 +80,29 @@ namespace TuristickaAgencija.Forms
             nudCena.Value = Package.Cena;
             cmbVrstaPaketa.SelectedItem = Package.VrstaPaketa;
             txtOpis.Text = Package.Opis;
-            txtDestinacija.Text = Package.Destinacija;
+            cmbDestinacija.Text = Package.Destinacija; // ako ne postoji u listi, biće prikazan tekst
             cmbTipPrevoza.SelectedItem = Package.TipPrevoza;
             nudBrojDana.Value = Package.BrojDana;
         }
 
-        private void btnSave_Click(object sender, EventArgs e)
+        private void btnSave_Click(object? sender, EventArgs e)
         {
-            if (ValidateInput())
-            {
-                try
-                {
-                    if (_isEditMode && Package != null)
-                    {
-                        // Update existing package
-                        UpdatePackageData();
-                    }
-                    else
-                    {
-                        // Create new package based on selected type
-                        CreateNewPackage();
-                    }
+            if (!ValidateInput()) return;
 
-                    this.DialogResult = DialogResult.OK;
-                    this.Close();
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Greška pri čuvanju paketa: {ex.Message}", 
-                                  "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
+            try
+            {
+                if (_isEditMode && Package != null)
+                    UpdatePackageData();
+                else
+                    CreateNewPackage();
+
+                DialogResult = DialogResult.OK;
+                Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri čuvanju paketa: {ex.Message}", "Greška",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -89,10 +112,10 @@ namespace TuristickaAgencija.Forms
 
             Package.Naziv = txtNaziv.Text.Trim();
             Package.Cena = nudCena.Value;
-            Package.VrstaPaketa = cmbVrstaPaketa.SelectedItem?.ToString() ?? "";
+            Package.VrstaPaketa = cmbVrstaPaketa.SelectedItem?.ToString() ?? string.Empty;
             Package.Opis = txtOpis.Text.Trim();
-            Package.Destinacija = txtDestinacija.Text.Trim();
-            Package.TipPrevoza = cmbTipPrevoza.SelectedItem?.ToString() ?? "";
+            Package.Destinacija = cmbDestinacija.Text;
+            Package.TipPrevoza = cmbTipPrevoza.SelectedItem?.ToString() ?? string.Empty;
             Package.BrojDana = (int)nudBrojDana.Value;
         }
 
@@ -101,65 +124,44 @@ namespace TuristickaAgencija.Forms
             var vrstaPaketa = cmbVrstaPaketa.SelectedItem?.ToString() ?? "More";
             var naziv = txtNaziv.Text.Trim();
             var cena = nudCena.Value;
-            var destinacija = txtDestinacija.Text.Trim();
+            var destinacija = cmbDestinacija.Text;
             var prevoz = cmbTipPrevoza.SelectedItem?.ToString() ?? "Autobus";
             var opis = txtOpis.Text.Trim();
             var brojDana = (int)nudBrojDana.Value;
 
-            try
+            Package = vrstaPaketa.ToLower() switch
             {
-                Package = vrstaPaketa.ToLower() switch
-                {
-                    "more" => _director.CreateSeaPackage(naziv, cena, destinacija, prevoz, brojDana, "Hotel", opis),
-                    "planine" => _director.CreateMountainPackage(naziv, cena, destinacija, prevoz, brojDana, "Hotel", "Šetnja prirodom", opis),
-                    "ekskurzija" => _director.CreateExcursionPackage(naziv, cena, destinacija, prevoz, brojDana, "Lokalni vodič", opis),
-                    "krstarenje" => _director.CreateCruisePackage(naziv, cena, destinacija, prevoz, brojDana, "Turistički brod", 
-                        "Standardna ruta", DateTime.Now.AddDays(30), "Standardna kabina", opis),
-                    _ => _director.CreateStandardPackage(vrstaPaketa, naziv, cena, destinacija, prevoz, brojDana, opis)
-                };
+                "more" => _director.CreateSeaPackage(naziv, cena, destinacija, prevoz, brojDana, "Hotel", opis),
+                "planine" => _director.CreateMountainPackage(naziv, cena, destinacija, prevoz, brojDana, "Hotel", "Šetnja prirodom", opis),
+                "ekskurzija" => _director.CreateExcursionPackage(naziv, cena, destinacija, prevoz, brojDana, "Lokalni vodič", opis),
+                "krstarenje" => _director.CreateCruisePackage(naziv, cena, destinacija, prevoz, brojDana,
+                    "Turistički brod", "Standardna ruta", DateTime.Now.AddDays(30), "Standardna kabina", opis),
+                _ => _director.CreateStandardPackage(vrstaPaketa, naziv, cena, destinacija, prevoz, brojDana, opis)
+            };
 
-                Package.VrstaPaketa = vrstaPaketa;
-            }
-            catch (Exception ex)
+            Package.VrstaPaketa = vrstaPaketa;
+        }
+
+        private async void btnAddDestination_Click(object? sender, EventArgs e)
+        {
+            using var form = new AddDestinationForm();
+            if (form.ShowDialog() == DialogResult.OK && form.Destination != null)
             {
-                MessageBox.Show($"Greška pri kreiranju paketa: {ex.Message}", 
-                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                throw;
+                var newDest = await _destinationRepository.AddAsync(form.Destination);
+                await Task.Yield(); // odmah potom refresh
+                LoadDestinations();
+                // pokušaj selekcije po Id (ako data source već sadrži novu destinaciju)
+                cmbDestinacija.SelectedValue = newDest.Id;
+                // fallback: po tekstu
+                if (cmbDestinacija.SelectedValue == null)
+                    cmbDestinacija.Text = newDest.Naziv;
             }
         }
 
-        /// Alternativna metoda koja koristi PackageBuilderFactory
-        /// Može se koristiti za naprednu konfiguraciju paketa
-        private Package CreatePackageWithFactory(string tipPaketa, string naziv, decimal cena, 
-            string destinacija, string prevoz, int brojDana, string opis)
+        private void btnCancel_Click(object? sender, EventArgs e)
         {
-            try
-            {
-                var builder = PackageBuilderFactory.CreateBuilderSafe(tipPaketa);
-                
-                var package = builder
-                    .SetName(naziv)
-                    .SetPrice(cena)
-                    .SetDestination(destinacija)
-                    .SetTransport(prevoz)
-                    .SetDuration(brojDana)
-                    .SetDescription(opis)
-                    .SetActive(true)
-                    .Build();
-
-                package.VrstaPaketa = tipPaketa;
-                return package;
-            }
-            catch (Exception ex)
-            {
-                throw new InvalidOperationException($"Greška pri kreiranju paketa pomoću Factory: {ex.Message}", ex);
-            }
-        }
-
-        private void btnCancel_Click(object sender, EventArgs e)
-        {
-            this.DialogResult = DialogResult.Cancel;
-            this.Close();
+            DialogResult = DialogResult.Cancel;
+            Close();
         }
 
         private bool ValidateInput()
@@ -172,7 +174,7 @@ namespace TuristickaAgencija.Forms
             if (nudCena.Value <= 0)
                 errors.Add("Cena mora biti pozitivna.");
 
-            if (string.IsNullOrWhiteSpace(txtDestinacija.Text))
+            if (string.IsNullOrWhiteSpace(cmbDestinacija.Text))
                 errors.Add("Destinacija je obavezno polje.");
 
             if (cmbVrstaPaketa.SelectedItem == null)
@@ -186,10 +188,8 @@ namespace TuristickaAgencija.Forms
 
             if (errors.Any())
             {
-                var errorMessage = "Molimo vas da ispravite sledeće greške:\n\n" + 
-                                 string.Join("\n", errors);
-                MessageBox.Show(errorMessage, "Validacija", 
-                              MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Molimo vas da ispravite sledeće greške:\n\n" + string.Join("\n", errors),
+                    "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
 

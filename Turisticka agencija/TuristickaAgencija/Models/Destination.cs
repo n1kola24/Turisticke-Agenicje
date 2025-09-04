@@ -25,19 +25,7 @@ namespace TuristickaAgencija.Models
         [StringLength(500)]
         public string Opis { get; set; } = string.Empty;
 
-        [StringLength(50)]
-        public string Tip { get; set; } = string.Empty; // More, Planine, Grad, Priroda
-
         public bool Popularna { get; set; } = false;
-
-        public decimal? ProsecnaCena { get; set; }
-
-        [StringLength(10)]
-        public string Valuta { get; set; } = "RSD";
-
-        public DateTime DatumDodavanja { get; set; } = DateTime.Now;
-
-        public bool Aktivna { get; set; } = true;
 
         public override string ToString()
         {
