@@ -1,30 +1,36 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Forms;
 using TuristickaAgencija.Models;
-using TuristickaAgencija.Patterns;
-using TuristickaAgencija.DataAccess;
+using TuristickaAgencija.Patterns;              // NotificationService, INotificationObserver
+using TuristickaAgencija.Patterns.Facade;       // ITravelAgencyFacade
 
 namespace TuristickaAgencija.Forms
 {
     /// <summary>
-    /// Form za upravljanje klijentima
+    /// Form za upravljanje klijentima (kroz Facade sloj)
     /// </summary>
     public partial class ClientForm : Form, INotificationObserver<Notification>
     {
         private readonly NotificationService _notificationService;
-        private readonly ClientRepository _clientRepository;
+        private readonly ITravelAgencyFacade _facade;   // ⬅️ umesto repozitorijuma
         private List<Client> _clients;
 
-        public ClientForm()
+        // ⬇️ Sada prima Facade iz composition root-a / roditeljske forme
+        public ClientForm(ITravelAgencyFacade facade)
         {
             InitializeComponent();
+
+            _facade = facade ?? throw new ArgumentNullException(nameof(facade));
+
             _notificationService = NotificationService.Instance;
             _notificationService.Attach(this);
+
             _clients = new List<Client>();
-            
-            // Initialize database connection and repository
-            var config = ConfigurationManager.Instance;
-            var dbConnection = DatabaseConnectionFactory.CreateConnection(config.ConnectionString);
-            _clientRepository = new ClientRepository(dbConnection);
-            
+
             InitializeForm();
         }
 
@@ -33,28 +39,29 @@ namespace TuristickaAgencija.Forms
             this.Text = "Upravljanje klijentima";
             this.Size = new Size(900, 600);
             this.StartPosition = FormStartPosition.CenterParent;
-            
-            LoadClients();
+
+            // Učitaj podatke
+            _ = LoadClientsAsync();
         }
 
-        private async void LoadClients()
+        private async Task LoadClientsAsync()
         {
             try
             {
-                // Load clients from database
-                var clients = await _clientRepository.GetAllAsync();
-                _clients = clients.ToList();
+                // Preko facade (izbegni blokiranje UI-a)
+                var clients = await Task.Run(() =>
+                    (_facade.GetAllClients() ?? Enumerable.Empty<Client>()).ToList());
 
+                _clients = clients;
                 RefreshClientList();
-                
+
                 UpdateStatusMessage($"Učitano je {_clients.Count} klijenata iz baze podataka.");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Greška pri učitavanju klijenata iz baze: {ex.Message}", 
-                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                
-                // Fallback - prikaži praznu listu
+                MessageBox.Show($"Greška pri učitavanju klijenata: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
                 _clients = new List<Client>();
                 RefreshClientList();
             }
@@ -64,19 +71,26 @@ namespace TuristickaAgencija.Forms
         {
             dataGridViewClients.DataSource = null;
             dataGridViewClients.DataSource = _clients;
-            
-            // Configure columns
+
+            // Kolone
             if (dataGridViewClients.Columns.Count > 0)
             {
-                dataGridViewClients.Columns["Id"].HeaderText = "ID";
-                dataGridViewClients.Columns["Ime"].HeaderText = "Ime";
-                dataGridViewClients.Columns["Prezime"].HeaderText = "Prezime";
-                dataGridViewClients.Columns["BrojPasosa"].HeaderText = "Broj pasoša";
-                dataGridViewClients.Columns["DatumRodjenja"].HeaderText = "Datum rođenja";
-                dataGridViewClients.Columns["Email"].HeaderText = "Email";
-                dataGridViewClients.Columns["BrojTelefona"].HeaderText = "Telefon";
-                
-                // Hide navigation properties
+                if (dataGridViewClients.Columns["Id"] != null)
+                    dataGridViewClients.Columns["Id"].HeaderText = "ID";
+                if (dataGridViewClients.Columns["Ime"] != null)
+                    dataGridViewClients.Columns["Ime"].HeaderText = "Ime";
+                if (dataGridViewClients.Columns["Prezime"] != null)
+                    dataGridViewClients.Columns["Prezime"].HeaderText = "Prezime";
+                if (dataGridViewClients.Columns["BrojPasosa"] != null)
+                    dataGridViewClients.Columns["BrojPasosa"].HeaderText = "Broj pasoša";
+                if (dataGridViewClients.Columns["DatumRodjenja"] != null)
+                    dataGridViewClients.Columns["DatumRodjenja"].HeaderText = "Datum rođenja";
+                if (dataGridViewClients.Columns["Email"] != null)
+                    dataGridViewClients.Columns["Email"].HeaderText = "Email";
+                if (dataGridViewClients.Columns["BrojTelefona"] != null)
+                    dataGridViewClients.Columns["BrojTelefona"].HeaderText = "Telefon";
+
+                // Sakrij navigacije/tehnička polja
                 if (dataGridViewClients.Columns["Rezervacije"] != null)
                     dataGridViewClients.Columns["Rezervacije"].Visible = false;
                 if (dataGridViewClients.Columns["DatumRegistracije"] != null)
@@ -86,7 +100,7 @@ namespace TuristickaAgencija.Forms
 
         private async void btnAddClient_Click(object sender, EventArgs e)
         {
-            using (var addForm = new AddClientForm())
+            using (var addForm = new AddClientForm(_facade)) // ⬅️ prosledi facade
             {
                 if (addForm.ShowDialog() == DialogResult.OK)
                 {
@@ -95,22 +109,22 @@ namespace TuristickaAgencija.Forms
                     {
                         try
                         {
-                            // Save to database
-                            var savedClient = await _clientRepository.AddAsync(newClient);
+                            // Sačuvaj kroz facade
+                            var savedClient = await Task.Run(() => _facade.AddClient(newClient));
                             _clients.Add(savedClient);
                             RefreshClientList();
-                            
+
                             _notificationService.SendNotification(
-                                NotificationType.ClientAdded, 
+                                NotificationType.ClientAdded,
                                 $"Novi klijent {savedClient.Ime} {savedClient.Prezime} je dodat u bazu.",
                                 savedClient);
-                                
+
                             UpdateStatusMessage($"Klijent {savedClient.Ime} {savedClient.Prezime} je uspešno dodat.");
                         }
                         catch (Exception ex)
                         {
-                            MessageBox.Show($"Greška pri čuvanju klijenta: {ex.Message}", 
-                                          "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            MessageBox.Show($"Greška pri čuvanju klijenta: {ex.Message}",
+                                "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }
                     }
                 }
@@ -121,37 +135,36 @@ namespace TuristickaAgencija.Forms
         {
             if (dataGridViewClients.CurrentRow?.DataBoundItem is Client selectedClient)
             {
-                using (var editForm = new AddClientForm(selectedClient))
+                using (var editForm = new AddClientForm(_facade, selectedClient)) // ⬅️ facade + entitet
                 {
                     if (editForm.ShowDialog() == DialogResult.OK)
                     {
                         try
                         {
-                            // Update in database
-                            await _clientRepository.UpdateAsync(selectedClient);
-                            
-                            // Refresh local list
-                            LoadClients();
-                            
+                            await Task.Run(() => _facade.UpdateClient(selectedClient));
+
+                            // Reload liste (da osveži binding i eventualne kolone)
+                            await LoadClientsAsync();
+
                             _notificationService.SendNotification(
-                                NotificationType.ClientUpdated, 
+                                NotificationType.ClientUpdated,
                                 $"Klijent {selectedClient.Ime} {selectedClient.Prezime} je ažuriran u bazi.",
                                 selectedClient);
-                                
+
                             UpdateStatusMessage($"Klijent {selectedClient.Ime} {selectedClient.Prezime} je uspešno ažuriran.");
                         }
                         catch (Exception ex)
                         {
-                            MessageBox.Show($"Greška pri ažuriranju klijenta: {ex.Message}", 
-                                          "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            MessageBox.Show($"Greška pri ažuriranju klijenta: {ex.Message}",
+                                "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }
                     }
                 }
             }
             else
             {
-                MessageBox.Show("Molimo vas da odaberete klijenta za izmenu.", 
-                              "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Molimo vas da odaberete klijenta za izmenu.",
+                    "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
@@ -169,104 +182,94 @@ namespace TuristickaAgencija.Forms
                 {
                     try
                     {
-                        // Delete from database
-                        var success = await _clientRepository.DeleteAsync(selectedClient.Id);
-                        
-                        if (success)
-                        {
-                            _clients.Remove(selectedClient);
-                            RefreshClientList();
-                            
-                            _notificationService.SendNotification(
-                                NotificationType.ClientDeleted, 
-                                $"Klijent {selectedClient.Ime} {selectedClient.Prezime} je obrisan iz baze.",
-                                selectedClient);
-                                
-                            UpdateStatusMessage($"Klijent {selectedClient.Ime} {selectedClient.Prezime} je uspešno obrisan.");
-                        }
-                        else
-                        {
-                            MessageBox.Show("Klijent nije mogao biti obrisan iz baze podataka.", 
-                                          "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        }
+                        await Task.Run(() => _facade.DeleteClient(selectedClient.Id));
+                        _clients.Remove(selectedClient);
+                        RefreshClientList();
+
+                        _notificationService.SendNotification(
+                            NotificationType.ClientDeleted,
+                            $"Klijent {selectedClient.Ime} {selectedClient.Prezime} je obrisan iz baze.",
+                            selectedClient);
+
+                        UpdateStatusMessage($"Klijent {selectedClient.Ime} {selectedClient.Prezime} je uspešno obrisan.");
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show($"Greška pri brisanju klijenta: {ex.Message}", 
-                                      "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show($"Greška pri brisanju klijenta: {ex.Message}",
+                            "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                 }
             }
             else
             {
-                MessageBox.Show("Molimo vas da odaberete klijenta za brisanje.", 
-                              "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Molimo vas da odaberete klijenta za brisanje.",
+                    "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
         private async void txtSearch_TextChanged(object sender, EventArgs e)
         {
             var searchText = txtSearch.Text.Trim();
+
             if (string.IsNullOrWhiteSpace(searchText))
             {
                 RefreshClientList();
+                return;
             }
-            else
-            {
-                try
-                {
-                    // Koristi database search ako je search text dovoljno dugačak
-                    if (searchText.Length >= 2)
-                    {
-                        var searchResults = await _clientRepository.SearchAsync(searchText);
-                        dataGridViewClients.DataSource = searchResults.ToList();
-                        UpdateStatusMessage($"Pronađeno {searchResults.Count()} klijenata za pretragu '{searchText}'.");
-                    }
-                    else
-                    {
-                        // Za kratke search termine koristi lokalnu pretragu
-                        var filteredClients = _clients.Where(c =>
-                            c.Ime.ToLower().Contains(searchText.ToLower()) ||
-                            c.Prezime.ToLower().Contains(searchText.ToLower()) ||
-                            c.BrojPasosa.ToLower().Contains(searchText.ToLower()) ||
-                            c.Email.ToLower().Contains(searchText.ToLower())
-                        ).ToList();
 
-                        dataGridViewClients.DataSource = filteredClients;
-                    }
-                }
-                catch (Exception ex)
+            try
+            {
+                if (searchText.Length >= 2)
                 {
-                    Console.WriteLine($"Error during search: {ex.Message}");
-                    // Fallback na lokalnu pretragu
-                    RefreshClientList();
+                    // Server-side pretraga preko facade (ako je podržano u implementaciji)
+                    var searchResults = await Task.Run(() =>
+                        (_facade.GetAllClients(searchText) ?? Enumerable.Empty<Client>()).ToList());
+
+                    dataGridViewClients.DataSource = searchResults;
+                    UpdateStatusMessage($"Pronađeno {searchResults.Count} klijenata za '{searchText}'.");
                 }
+                else
+                {
+                    // Lokalni filter za kratke termine
+                    var filtered = _clients.Where(c =>
+                        (c.Ime ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                        (c.Prezime ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                        (c.BrojPasosa ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                        (c.Email ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase)
+                    ).ToList();
+
+                    dataGridViewClients.DataSource = filtered;
+                }
+            }
+            catch (Exception)
+            {
+                // Fallback
+                RefreshClientList();
             }
         }
 
         public void Update(Notification notification)
         {
-            // Handle notifications from Observer pattern
             if (InvokeRequired)
             {
                 BeginInvoke(new Action<Notification>(Update), notification);
                 return;
             }
 
-            // Process notifications related to clients
             switch (notification.Type)
             {
                 case NotificationType.ClientAdded:
                 case NotificationType.ClientUpdated:
                 case NotificationType.ClientDeleted:
-                    // Refresh if needed
+                    // Opcionalno automatski osveži listu
+                    _ = LoadClientsAsync();
                     break;
             }
         }
 
         private void UpdateStatusMessage(string message)
         {
-            // Pošalji poruku kroz notification sistem
+            // Trenutno ispis u konzolu; možeš da vežeš status bar ako ga imaš
             Console.WriteLine($"ClientForm: {message}");
         }
 

@@ -1,22 +1,27 @@
 using System;
-using System.IO;
-using System.Windows.Forms;
 using System.ComponentModel;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using TuristickaAgencija.Patterns.Facade;
 
 namespace TuristickaAgencija.Forms
 {
     /// <summary>
-    /// Form za kreiranje novog config fajla
+    /// Form za kreiranje novog config fajla (preko IConfigFacade)
     /// </summary>
     public partial class CreateConfigForm : Form
     {
+        private readonly IConfigFacade _configFacade;
+
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string CreatedConfigPath { get; private set; } = string.Empty;
 
-        public CreateConfigForm()
+        // ⬇️ Sada prima facade
+        public CreateConfigForm(IConfigFacade configFacade)
         {
             InitializeComponent();
+            _configFacade = configFacade ?? throw new ArgumentNullException(nameof(configFacade));
             InitializeForm();
         }
 
@@ -32,32 +37,40 @@ namespace TuristickaAgencija.Forms
             this.MaximizeBox = false;
             this.MinimizeBox = false;
 
+            this.AcceptButton = btnSave;
+            this.CancelButton = btnCancel;
+
             // default vrednosti
             txtAgencyName.Text = "Turistička Agencija";
-            cmbDatabaseType.SelectedIndex = 0; // SQLite
+            if (cmbDatabaseType.Items.Count > 0) cmbDatabaseType.SelectedIndex = 0; // SQLite
+            UpdateConnectionStringExample();
         }
 
-        // private void cmbDatabaseType_SelectedIndexChanged(object sender, EventArgs e)
-        // {
-        //     UpdateConnectionStringExample();
-        // }
+        private void cmbDatabaseType_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            UpdateConnectionStringExample();
+        }
 
-        // private void UpdateConnectionStringExample()
-        // {
-        //     string selectedType = cmbDatabaseType.SelectedItem?.ToString() ?? "SQLite";
-            
-        //     switch (selectedType)
-        //     {
-        //         case "SQLite":
-        //             txtConnectionString.Text = "Data Source=agencija.db;";
-        //             labelExample.Text = "Primer: Data Source=moja_baza.db;";
-        //             break;
-        //         case "MySQL":
-        //             txtConnectionString.Text = "Server=localhost;Database=turisticka_agencija;Uid=root;Pwd=;Port=3306;";
-        //             labelExample.Text = "Primer: Server=localhost;Database=ime_baze;Uid=korisnik;Pwd=lozinka;Port=3306;";
-        //             break;
-        //     }
-        // }
+        private void UpdateConnectionStringExample()
+        {
+            string selectedType = cmbDatabaseType.SelectedItem?.ToString() ?? "SQLite";
+            switch (selectedType)
+            {
+                case "SQLite":
+                    if (string.IsNullOrWhiteSpace(txtConnectionString.Text))
+                        txtConnectionString.Text = "Data Source=agencija.db;";
+                    labelExample.Text = "Primer: Data Source=moja_baza.db;";
+                    break;
+                case "MySQL":
+                    if (string.IsNullOrWhiteSpace(txtConnectionString.Text))
+                        txtConnectionString.Text = "Server=localhost;Database=turisticka_agencija;Uid=root;Pwd=;Port=3306;";
+                    labelExample.Text = "Primer: Server=localhost;Database=ime_baze;Uid=korisnik;Pwd=lozinka;Port=3306;";
+                    break;
+                default:
+                    labelExample.Text = string.Empty;
+                    break;
+            }
+        }
 
         private void btnSave_Click(object sender, EventArgs e)
         {
@@ -85,42 +98,33 @@ namespace TuristickaAgencija.Forms
                     return;
                 }
 
-                // Dodaj .txt ekstenziju ako nije uključena
-                string fileName = txtFileName.Text;
-                if (!fileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+                // Proveri overwrite
+                bool overwrite = false;
+                try
                 {
-                    fileName += ".txt";
+                    // pokušaće bez overwrite-a; ako postoji, uhvatićemo izuzetak pa pitati korisnika
+                    CreatedConfigPath = _configFacade.CreateConfigFile(txtFileName.Text, txtAgencyName.Text, txtConnectionString.Text, overwrite: false);
+                }
+                catch (IOException)
+                {
+                    var result = MessageBox.Show($"Fajl '{txtFileName.Text}' već postoji. Da li želite da ga zamenite?",
+                        "Fajl postoji", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    if (result != DialogResult.Yes) return;
+
+                    overwrite = true;
+                    CreatedConfigPath = _configFacade.CreateConfigFile(txtFileName.Text, txtAgencyName.Text, txtConnectionString.Text, overwrite);
                 }
 
-                // Kreiraj putanju
-                string filePath = Path.Combine(Directory.GetCurrentDirectory(), fileName);
-
-                // Proveri da li fajl već postoji
-                if (File.Exists(filePath))
-                {
-                    var result = MessageBox.Show($"Fajl '{fileName}' već postoji. Da li želite da ga zamene?", 
-                                               "Fajl postoji", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-                    if (result != DialogResult.Yes)
-                        return;
-                }
-
-                // Kreiraj sadržaj config fajla
-                string configContent = $"{txtAgencyName.Text.Trim()}\n{txtConnectionString.Text.Trim()}";
-
-                // Sačuvaj fajl
-                File.WriteAllText(filePath, configContent);
-
-                CreatedConfigPath = filePath;
-                MessageBox.Show($"Config fajl '{fileName}' je uspešno kreiran.", "Uspeh", 
-                              MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show($"Config fajl je uspešno kreiran.\n\nPutanja:\n{CreatedConfigPath}",
+                    "Uspeh", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
                 DialogResult = DialogResult.OK;
                 Close();
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Greška pri kreiranju config fajla: {ex.Message}", 
-                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Greška pri kreiranju config fajla: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -130,39 +134,32 @@ namespace TuristickaAgencija.Forms
             Close();
         }
 
-        private void btnTest_Click(object sender, EventArgs e)
+        private async void btnTest_Click(object sender, EventArgs e)
         {
             try
             {
                 if (string.IsNullOrWhiteSpace(txtConnectionString.Text))
                 {
-                    MessageBox.Show("Connection string je obavezan za testiranje.", "Greška", 
-                                  MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("Connection string je obavezan za testiranje.", "Greška",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 
-                // Test konekcije
                 btnTest.Enabled = false;
                 btnTest.Text = "Testiram...";
 
-                var testService = Patterns.DatabaseServiceFactory.CreateDatabaseService(txtConnectionString.Text);
-                var testResult = testService.TestConnectionAsync().Result;
+                // ⬇️ async/await preko facade
+                var ok = await _configFacade.TestConnectionAsync(txtConnectionString.Text);
 
-                if (testResult)
-                {
-                    MessageBox.Show("Konekcija je uspešna!", "Test konekcije", 
-                                  MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
+                if (ok)
+                    MessageBox.Show("Konekcija je uspešna!", "Test konekcije", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 else
-                {
-                    MessageBox.Show("Konekcija nije uspešna. Proverite connection string.", "Test konekcije", 
-                                  MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
+                    MessageBox.Show("Konekcija nije uspešna. Proverite connection string.", "Test konekcije", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Greška pri testiranju konekcije: {ex.Message}", "Greška", 
-                              MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Greška pri testiranju konekcije: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {

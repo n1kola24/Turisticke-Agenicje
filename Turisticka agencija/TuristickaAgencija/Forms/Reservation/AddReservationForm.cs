@@ -1,50 +1,40 @@
+using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Forms;
 using TuristickaAgencija.Models;
-using TuristickaAgencija.DataAccess;
-using TuristickaAgencija.Patterns;
-
-using PackageModel = TuristickaAgencija.Models.Package;
+using TuristickaAgencija.Patterns.Facade;
 
 namespace TuristickaAgencija.Forms
 {
     /// <summary>
-    /// Form za dodavanje/izmenu rezervacije
+    /// Form za dodavanje/izmenu rezervacije (preko ITravelAgencyFacade)
     /// </summary>
     public partial class AddReservationForm : Form
     {
+        private readonly ITravelAgencyFacade _facade;
+
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Reservation? Reservation { get; private set; }
-        
-        private readonly bool _isEditMode;
-        private readonly ClientRepository _clientRepository;
-        private readonly PackageRepository _packageRepository;
-        private List<Client> _clients;
-        private List<Package> _packages;
 
-        public AddReservationForm(Reservation? reservation = null)
+        private readonly bool _isEditMode;
+        private List<Client> _clients = new();
+        private List<Package> _packages = new();
+
+        // ⬇️ sada prima facade i opciono postojeću rezervaciju
+        public AddReservationForm(ITravelAgencyFacade facade, Reservation? reservation = null)
         {
             InitializeComponent();
-            
+
+            _facade = facade ?? throw new ArgumentNullException(nameof(facade));
             _isEditMode = reservation != null;
             Reservation = reservation;
-            
-            // Initialize repositories
-            var config = ConfigurationManager.Instance;
-            var dbConnection = DatabaseConnectionFactory.CreateConnection(config.ConnectionString);
-            _clientRepository = new ClientRepository(dbConnection);
-            _packageRepository = new PackageRepository(dbConnection);
-            
-            _clients = new List<Client>();
-            _packages = new List<Package>();
-            
+
             InitializeForm();
-            LoadDataAsync();
-            
-            if (_isEditMode && Reservation != null)
-            {
-                LoadReservationData();
-            }
+            LoadDataAsync(); // async bind klijenata/paketa; kod edit-a selekcija se radi nakon učitavanja
         }
 
         private void InitializeForm()
@@ -55,47 +45,67 @@ namespace TuristickaAgencija.Forms
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
             this.MinimizeBox = false;
-            
-            // Set default values
+
+            this.AcceptButton = btnSave;
+            this.CancelButton = btnCancel;
+
+            // UX: onemogući slobodan unos
+            cmbClient.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbPackage.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbStatus.DropDownStyle = ComboBoxStyle.DropDownList;
+
+            // Podrazumevane vrednosti
             dtpDatumRezervacije.Value = DateTime.Now;
             dtpDatumPutovanja.Value = DateTime.Now.AddDays(7);
             nudBrojPutnika.Value = 1;
-            cmbStatus.SelectedIndex = 0; // Aktivna
+            if (cmbStatus.Items.Count > 0) cmbStatus.SelectedIndex = 0; // npr. "Aktivna"
+
+            // Reaguj na promene
+            cmbPackage.SelectedIndexChanged += CmbPackage_SelectedIndexChanged;
+            nudBrojPutnika.ValueChanged += nudBrojPutnika_ValueChanged;
         }
 
         private async void LoadDataAsync()
         {
             try
             {
-                // Load clients
-                var clients = await _clientRepository.GetAllAsync();
-                _clients = clients.ToList();
-                
+                // Učitaj klijente i pakete u pozadini
+                var clientsTask = Task.Run(() => (_facade.GetAllClients() ?? Enumerable.Empty<Client>()).ToList());
+                var packagesTask = Task.Run(() => (_facade.GetAllPackages() ?? Enumerable.Empty<Package>()).ToList());
+
+                await Task.WhenAll(clientsTask, packagesTask);
+
+                _clients = clientsTask.Result;
+                _packages = packagesTask.Result;
+
+                // Bind klijenti
+                cmbClient.DataSource = null;
                 cmbClient.DataSource = _clients;
-                cmbClient.DisplayMember = "FullName";
-                cmbClient.ValueMember = "Id";
-                
-                // Load packages
-                var packages = await _packageRepository.GetAllAsync();
-                _packages = packages.ToList();
-                
+                cmbClient.DisplayMember = "FullName"; // ili prilagodi (npr. custom ToString) ako nema polja
+                cmbClient.ValueMember = nameof(Client.Id);
+
+                // Bind paketi
+                cmbPackage.DataSource = null;
                 cmbPackage.DataSource = _packages;
-                cmbPackage.DisplayMember = "Naziv";
-                cmbPackage.ValueMember = "Id";
-                
-                // Update package info when selection changes
-                cmbPackage.SelectedIndexChanged += CmbPackage_SelectedIndexChanged;
-                
-                if (cmbPackage.Items.Count > 0)
+                cmbPackage.DisplayMember = nameof(Package.Naziv);
+                cmbPackage.ValueMember = nameof(Package.Id);
+
+                // Selektuj vrednosti
+                if (_isEditMode && Reservation != null)
                 {
-                    cmbPackage.SelectedIndex = 0;
+                    LoadReservationData(); // sad je bezbedno — liste su učitane
+                }
+                else
+                {
+                    if (cmbPackage.Items.Count > 0) cmbPackage.SelectedIndex = 0;
                     UpdatePackageInfo();
+                    CalculateTotalPrice();
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Greška pri učitavanju podataka: {ex.Message}", 
-                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Greška pri učitavanju podataka: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -103,26 +113,22 @@ namespace TuristickaAgencija.Forms
         {
             if (Reservation == null) return;
 
-            // Set client
-            var client = _clients.FirstOrDefault(c => c.Id == Reservation.ClientId);
-            if (client != null)
-            {
-                cmbClient.SelectedItem = client;
-            }
-            
-            // Set package
-            var package = _packages.FirstOrDefault(p => p.Id == Reservation.PackageId);
-            if (package != null)
-            {
-                cmbPackage.SelectedItem = package;
-            }
-            
+            // Klijent
+            var clientIdx = _clients.FindIndex(c => c.Id == Reservation.ClientId);
+            if (clientIdx >= 0) cmbClient.SelectedIndex = clientIdx;
+
+            // Paket
+            var packageIdx = _packages.FindIndex(p => p.Id == Reservation.PackageId);
+            if (packageIdx >= 0) cmbPackage.SelectedIndex = packageIdx;
+
             dtpDatumRezervacije.Value = Reservation.DatumRezervacije;
             dtpDatumPutovanja.Value = Reservation.DatumPutovanja;
             nudBrojPutnika.Value = Reservation.BrojPutnika;
             nudUkupnaCena.Value = Reservation.UkupnaCena;
             cmbStatus.SelectedItem = Reservation.Status;
             txtNapomene.Text = Reservation.Napomene;
+
+            UpdatePackageInfo();
         }
 
         private void CmbPackage_SelectedIndexChanged(object? sender, EventArgs e)
@@ -135,10 +141,11 @@ namespace TuristickaAgencija.Forms
         {
             if (cmbPackage.SelectedItem is Package selectedPackage)
             {
-                lblPackageInfo.Text = $"Tip: {selectedPackage.VrstaPaketa}\n" +
-                                     $"Destinacija: {selectedPackage.Destinacija}\n" +
-                                     $"Cena po osobi: {selectedPackage.Cena:N2} RSD\n" +
-                                     $"Broj dana: {selectedPackage.BrojDana}";
+                lblPackageInfo.Text =
+                    $"Tip: {selectedPackage.VrstaPaketa}\n" +
+                    $"Destinacija: {selectedPackage.Destinacija}\n" +
+                    $"Cena po osobi: {selectedPackage.Cena:N2} RSD\n" +
+                    $"Broj dana: {selectedPackage.BrojDana}";
             }
             else
             {
@@ -162,58 +169,57 @@ namespace TuristickaAgencija.Forms
 
         private void btnSave_Click(object sender, EventArgs e)
         {
-            if (ValidateInput())
-            {
-                try
-                {
-                    if (_isEditMode && Reservation != null)
-                    {
-                        // Update existing reservation
-                        UpdateReservationData();
-                    }
-                    else
-                    {
-                        // Create new reservation
-                        CreateNewReservation();
-                    }
+            if (!ValidateInput()) return;
 
-                    this.DialogResult = DialogResult.OK;
-                    this.Close();
-                }
-                catch (Exception ex)
+            try
+            {
+                if (_isEditMode && Reservation != null)
                 {
-                    MessageBox.Show($"Greška pri čuvanju rezervacije: {ex.Message}", 
-                                  "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    // Update postojeće rezervacije
+                    UpdateReservationData(Reservation);
+                    _facade.UpdateReservation(Reservation); // ⬅️ snimi kroz facade
                 }
+                else
+                {
+                    // Kreiraj novu i snimi
+                    var nova = BuildReservationFromUI();
+                    Reservation = _facade.AddReservation(nova); // ⬅️ vrati sa Id-jem
+                }
+
+                this.DialogResult = DialogResult.OK;
+                this.Close();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri čuvanju rezervacije: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
-        private void UpdateReservationData()
+        private void UpdateReservationData(Reservation r)
         {
-            if (Reservation == null) return;
-
-            Reservation.ClientId = (int)cmbClient.SelectedValue;
-            Reservation.PackageId = (int)cmbPackage.SelectedValue;
-            Reservation.DatumRezervacije = dtpDatumRezervacije.Value;
-            Reservation.DatumPutovanja = dtpDatumPutovanja.Value;
-            Reservation.BrojPutnika = (int)nudBrojPutnika.Value;
-            Reservation.UkupnaCena = nudUkupnaCena.Value;
-            Reservation.Status = cmbStatus.SelectedItem?.ToString() ?? "Aktivna";
-            Reservation.Napomene = txtNapomene.Text.Trim();
+            r.ClientId         = Convert.ToInt32(cmbClient.SelectedValue);
+            r.PackageId        = Convert.ToInt32(cmbPackage.SelectedValue);
+            r.DatumRezervacije = dtpDatumRezervacije.Value;
+            r.DatumPutovanja   = dtpDatumPutovanja.Value;
+            r.BrojPutnika      = (int)nudBrojPutnika.Value;
+            r.UkupnaCena       = nudUkupnaCena.Value;
+            r.Status           = cmbStatus.SelectedItem?.ToString() ?? "Aktivna";
+            r.Napomene         = txtNapomene.Text.Trim();
         }
 
-        private void CreateNewReservation()
+        private Reservation BuildReservationFromUI()
         {
-            Reservation = new Reservation
+            return new Reservation
             {
-                ClientId = (int)cmbClient.SelectedValue,
-                PackageId = (int)cmbPackage.SelectedValue,
+                ClientId         = Convert.ToInt32(cmbClient.SelectedValue),
+                PackageId        = Convert.ToInt32(cmbPackage.SelectedValue),
                 DatumRezervacije = dtpDatumRezervacije.Value,
-                DatumPutovanja = dtpDatumPutovanja.Value,
-                BrojPutnika = (int)nudBrojPutnika.Value,
-                UkupnaCena = nudUkupnaCena.Value,
-                Status = cmbStatus.SelectedItem?.ToString() ?? "Aktivna",
-                Napomene = txtNapomene.Text.Trim()
+                DatumPutovanja   = dtpDatumPutovanja.Value,
+                BrojPutnika      = (int)nudBrojPutnika.Value,
+                UkupnaCena       = nudUkupnaCena.Value,
+                Status           = cmbStatus.SelectedItem?.ToString() ?? "Aktivna",
+                Napomene         = txtNapomene.Text.Trim()
             };
         }
 
@@ -247,13 +253,10 @@ namespace TuristickaAgencija.Forms
 
             if (errors.Any())
             {
-                var errorMessage = "Molimo vas da ispravite sledeće greške:\n\n" + 
-                                 string.Join("\n", errors);
-                MessageBox.Show(errorMessage, "Validacija", 
-                              MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                var msg = "Molimo vas da ispravite sledeće greške:\n\n" + string.Join("\n", errors);
+                MessageBox.Show(msg, "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
-
             return true;
         }
     }

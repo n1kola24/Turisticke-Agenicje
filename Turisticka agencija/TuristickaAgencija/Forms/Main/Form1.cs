@@ -1,176 +1,177 @@
+using System;
+using System.Windows.Forms;
 using TuristickaAgencija.Forms;
 using TuristickaAgencija.Patterns;
+using TuristickaAgencija.Patterns.Facade; // ⬅️ facade
 
-namespace TuristickaAgencija;
-
-public partial class MainForm : Form, INotificationObserver<Notification>
+namespace TuristickaAgencija
 {
-    private readonly ConfigurationManager _config;
-    private readonly NotificationService _notificationService;
-
-    public MainForm()
+    public partial class MainForm : Form, INotificationObserver<Notification>
     {
-        InitializeComponent();
-        
-        _config = ConfigurationManager.Instance;
-        _notificationService = NotificationService.Instance;
-        
-        // Subscribe to notifications
-        _notificationService.Attach(this);
-        
-        InitializeForm();
-    }
+        private readonly ConfigurationManager _config;
+        private readonly NotificationService _notificationService;
+        private readonly ITravelAgencyFacade _facade; // ⬅️ app-level facade
 
-    private void InitializeForm()
-    {
-        // Set form title from config
-        this.Text = $"{_config.AgencyName} - Glavna forma";
-        
-        // Center the form
-        this.StartPosition = FormStartPosition.CenterScreen;
-        this.WindowState = FormWindowState.Maximized;
-        
-        // Setup event handlers
-        SetupEventHandlers();
-        
-        // Load initial data
-        LoadInitialData();
-    }
-
-    private void SetupEventHandlers()
-    {
-        // Tab control event handlers
-        tabControl1.SelectedIndexChanged += TabControl1_SelectedIndexChanged;
-        
-        // Učitaj ClientForm u prvi tab na početku
-        LoadClientFormInTab();
-    }
-
-    private void TabControl1_SelectedIndexChanged(object sender, EventArgs e)
-    {
-        switch (tabControl1.SelectedIndex)
+        // ⬇️ Sada MainForm PRIMA facade iz Program.cs
+        public MainForm(ITravelAgencyFacade facade)
         {
-            case 0: // Klijenti tab
-                LoadClientFormInTab();
-                break;
-            case 1: // Paketi tab
-                LoadPackageFormInTab();
-                break;
-            case 2: // Rezervacije tab
-                LoadReservationFormInTab();
-                break;
+            InitializeComponent();
+
+            _facade = facade ?? throw new ArgumentNullException(nameof(facade));
+            _config = ConfigurationManager.Instance;
+            _notificationService = NotificationService.Instance;
+
+            // Subscribe to notifications
+            _notificationService.Attach(this);
+
+            InitializeForm();
         }
-    }
 
-    private void LoadClientFormInTab()
-    {
-        try
+        private void InitializeForm()
         {
-            // Očisti tab pre dodavanja nove forme
-            tabPageClients.Controls.Clear();
-            
-            var clientForm = new ClientForm();
-            clientForm.TopLevel = false;
-            clientForm.FormBorderStyle = FormBorderStyle.None;
-            clientForm.Dock = DockStyle.Fill;
-            
-            tabPageClients.Controls.Add(clientForm);
-            clientForm.Show();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"Greška pri učitavanju forme za klijente: {ex.Message}", 
-                          "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
+            // Set form title from config
+            this.Text = $"{_config.AgencyName} - Glavna forma";
 
-    private void LoadPackageFormInTab()
-    {
-        try
-        {
-            // Očisti tab pre dodavanja nove forme
-            tabPagePackages.Controls.Clear();
-            
-            var packageForm = new PackageForm();
-            packageForm.TopLevel = false;
-            packageForm.FormBorderStyle = FormBorderStyle.None;
-            packageForm.Dock = DockStyle.Fill;
-            
-            tabPagePackages.Controls.Add(packageForm);
-            packageForm.Show();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"Greška pri učitavanju forme za pakete: {ex.Message}", 
-                          "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
+            // Center the form
+            this.StartPosition = FormStartPosition.CenterScreen;
+            this.WindowState = FormWindowState.Maximized;
 
-    private void LoadReservationFormInTab()
-    {
-        try
-        {
-            // Očisti tab pre dodavanja nove forme
-            tabPageReservations.Controls.Clear();
-            
-            var reservationForm = new ReservationForm();
-            reservationForm.TopLevel = false;
-            reservationForm.FormBorderStyle = FormBorderStyle.None;
-            reservationForm.Dock = DockStyle.Fill;
-            
-            tabPageReservations.Controls.Add(reservationForm);
-            reservationForm.Show();
+            // Setup event handlers
+            SetupEventHandlers();
+
+            // Load initial data
+            LoadInitialData();
+
+            // Učitaj ClientForm u prvi tab na početku
+            LoadClientFormInTab();
         }
-        catch (Exception ex)
+
+        private void SetupEventHandlers()
         {
-            MessageBox.Show($"Greška pri učitavanju forme za rezervacije: {ex.Message}", 
-                          "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            // Tab control event handlers
+            tabControl1.SelectedIndexChanged += TabControl1_SelectedIndexChanged;
         }
-    }
 
-
-
-    private async void LoadInitialData()
-    {
-        try
+        private void TabControl1_SelectedIndexChanged(object sender, EventArgs e)
         {
-            UpdateStatusBar("Inicijalizacija baze podataka...");
-            
-            // Inicijalizuj bazu podataka
-            await DataAccess.DatabaseInitializer.InitializeDatabaseAsync();
-            
-            UpdateStatusBar("Aplikacija je pokrenuta uspešno");
+            switch (tabControl1.SelectedIndex)
+            {
+                case 0: // Klijenti tab
+                    LoadClientFormInTab();
+                    break;
+                case 1: // Paketi tab
+                    LoadPackageFormInTab();
+                    break;
+                case 2: // Rezervacije tab
+                    LoadReservationFormInTab();
+                    break;
+            }
         }
-        catch (Exception ex)
+
+        private void EmbedChildForm(TabPage host, Form child)
         {
-            MessageBox.Show($"Greška pri inicijalizaciji aplikacije: {ex.Message}", 
-                          "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            UpdateStatusBar("Greška pri pokretanju aplikacije");
+            // Očisti tab pre dodavanja nove forme i pravilno embed-uj
+            host.Controls.Clear();
+            child.TopLevel = false;
+            child.FormBorderStyle = FormBorderStyle.None;
+            child.Dock = DockStyle.Fill;
+            host.Controls.Add(child);
+            child.Show();
         }
-    }
 
-    private void UpdateStatusBar(string message)
-    {
-        if (toolStripStatusLabel1 != null)
+        private void LoadClientFormInTab()
         {
-            toolStripStatusLabel1.Text = message;
+            try
+            {
+                // ⬅️ prosledi facade
+                var clientForm = new ClientForm(_facade);
+                EmbedChildForm(tabPageClients, clientForm);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Greška pri učitavanju forme za klijente: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
-        Console.WriteLine($"Status: {message}");
-    }
 
-    public void Update(Notification notification)
-    {
-        // Handle notifications from Observer pattern
-        BeginInvoke(new Action(() =>
+        private void LoadPackageFormInTab()
         {
-            UpdateStatusBar($"{notification.Type}: {notification.Message}");
-        }));
-    }
+            try
+            {
+                // ⬅️ pretpostavka: PackageForm refaktorisana da prima ITravelAgencyFacade
+                var packageForm = new PackageForm(_facade);
+                EmbedChildForm(tabPagePackages, packageForm);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Greška pri učitavanju forme za pakete: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
 
-    protected override void OnFormClosed(FormClosedEventArgs e)
-    {
-        // Unsubscribe from notifications
-        _notificationService.Detach(this);
-        base.OnFormClosed(e);
+        private void LoadReservationFormInTab()
+        {
+            try
+            {
+                // ⬅️ pretpostavka: ReservationForm refaktorisana da prima ITravelAgencyFacade
+                var reservationForm = new ReservationForm(_facade);
+                EmbedChildForm(tabPageReservations, reservationForm);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Greška pri učitavanju forme za rezervacije: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private async void LoadInitialData()
+        {
+            try
+            {
+                UpdateStatusBar("Inicijalizacija baze podataka...");
+
+                // Ako imaš initializer – može ostati ovde.
+                await DataAccess.DatabaseInitializer.InitializeDatabaseAsync();
+
+                UpdateStatusBar("Aplikacija je pokrenuta uspešno");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Greška pri inicijalizaciji aplikacije: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                UpdateStatusBar("Greška pri pokretanju aplikacije");
+            }
+        }
+
+        private void UpdateStatusBar(string message)
+        {
+            if (toolStripStatusLabel1 != null)
+                toolStripStatusLabel1.Text = message;
+
+            Console.WriteLine($"Status: {message}");
+        }
+
+        public void Update(Notification notification)
+        {
+            // Handle notifications from Observer pattern
+            if (IsHandleCreated)
+            {
+                BeginInvoke(new Action(() =>
+                {
+                    UpdateStatusBar($"{notification.Type}: {notification.Message}");
+                }));
+            }
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            // Unsubscribe from notifications
+            _notificationService.Detach(this);
+            base.OnFormClosed(e);
+        }
     }
 }

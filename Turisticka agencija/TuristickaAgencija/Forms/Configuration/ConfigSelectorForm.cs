@@ -1,27 +1,33 @@
 using System;
-using System.IO;
-using System.Windows.Forms;
 using System.ComponentModel;
-using TuristickaAgencija.Patterns;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using TuristickaAgencija.Patterns.Facade;
 
 namespace TuristickaAgencija.Forms
 {
     /// <summary>
-    /// Form za izbor config fajla na početku programa
+    /// Form za izbor config fajla na početku programa (preko Config Facade sloja)
     /// </summary>
     public partial class ConfigSelectorForm : Form
     {
+        private readonly IConfigFacade _configFacade;
+
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string SelectedConfigPath { get; private set; } = string.Empty;
-        
+
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool ConfigSelected { get; private set; } = false;
 
-        public ConfigSelectorForm()
+        // ⬇️ Sada prima IConfigFacade
+        public ConfigSelectorForm(IConfigFacade configFacade)
         {
             InitializeComponent();
+
+            _configFacade = configFacade ?? throw new ArgumentNullException(nameof(configFacade));
+
             InitializeForm();
             LoadAvailableConfigs();
         }
@@ -35,137 +41,111 @@ namespace TuristickaAgencija.Forms
             this.MaximizeBox = false;
             this.MinimizeBox = false;
             this.ShowInTaskbar = false;
+
+            this.AcceptButton = btnSelect;
+            this.CancelButton = btnCancel;
         }
 
         private void LoadAvailableConfigs()
         {
-            // Kreiraj default config fajlove ako ne postoje
-            AddDefaultConfigIfNotExists("config.txt", "SQLite konfiguracija", "Data Source=agencija.db;");
-            AddDefaultConfigIfNotExists("config_mysql.txt", "MySQL konfiguracija", "Server=localhost;Database=turisticka_agencija;Uid=root;Pwd=;");
+            // Kreiraj default config fajlove ako ne postoje (preko facade)
+            _configFacade.EnsureDefaultConfigs();
 
-            // Postavi SQLite kao default izbor
+            // Postavi SQLite kao default izbor i prikaži preview
+            if (radioButtonSQLite != null) radioButtonSQLite.Checked = true;
             UpdateConfigPreview();
-        }
-
-        private void AddDefaultConfigIfNotExists(string fileName, string description, string connectionString)
-        {
-            string filePath = Path.Combine(Directory.GetCurrentDirectory(), fileName);
-            
-            if (!File.Exists(filePath))
-            {
-                try
-                {
-                    File.WriteAllText(filePath, $"Turistička Agencija\n{connectionString}");
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"❌ Error creating default config {fileName}: {ex.Message}");
-                }
-            }
         }
 
         private void UpdateConfigPreview()
         {
             string selectedConfigPath = GetSelectedConfigPath();
-            
-            if (!string.IsNullOrEmpty(selectedConfigPath))
+            if (string.IsNullOrWhiteSpace(selectedConfigPath))
             {
-                try
-                {
-                    string[] lines = File.ReadAllLines(selectedConfigPath);
-                    
-                    if (lines.Length >= 2)
-                    {
-                        labelAgencyName.Text = $"Naziv agencije: {lines[0]}";
-                        labelConnectionString.Text = $"Connection String: {lines[1]}";
-                        
-                        // Detektuj tip baze
-                        string dbType = DetectDatabaseType(lines[1]);
-                        labelDatabaseType.Text = $"Tip baze: {dbType}";
-                        
-                        btnSelect.Enabled = true;
-                    }
-                    else
-                    {
-                        labelAgencyName.Text = "Naziv agencije: N/A";
-                        labelConnectionString.Text = "Connection String: N/A";
-                        labelDatabaseType.Text = "Tip baze: N/A";
-                        btnSelect.Enabled = false;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Greška pri čitanju config fajla: {ex.Message}", 
-                                  "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    btnSelect.Enabled = false;
-                }
+                SetPreviewUnavailable();
+                return;
             }
+
+            var preview = _configFacade.ReadPreview(selectedConfigPath);
+            if (preview == null)
+            {
+                SetPreviewUnavailable();
+                return;
+            }
+
+            labelAgencyName.Text = $"Naziv agencije: {preview.AgencyName}";
+            labelConnectionString.Text = $"Connection String: {preview.ConnectionString}";
+            labelDatabaseType.Text = $"Tip baze: {DbKindToText(preview.DatabaseType)}";
+            btnSelect.Enabled = true;
+        }
+
+        private void SetPreviewUnavailable()
+        {
+            labelAgencyName.Text = "Naziv agencije: N/A";
+            labelConnectionString.Text = "Connection String: N/A";
+            labelDatabaseType.Text = "Tip baze: N/A";
+            btnSelect.Enabled = false;
         }
 
         private string GetSelectedConfigPath()
         {
-            if (radioButtonSQLite.Checked)
-            {
-                return Path.Combine(Directory.GetCurrentDirectory(), "config.txt");
-            }
-            else if (radioButtonMySQL.Checked)
-            {
-                return Path.Combine(Directory.GetCurrentDirectory(), "config_mysql.txt");
-            }
-            
-            // Default fallback
-            return Path.Combine(Directory.GetCurrentDirectory(), "config.txt");
+            if (radioButtonSQLite != null && radioButtonSQLite.Checked)
+                return _configFacade.GetSQLiteConfigPath();
+
+            if (radioButtonMySQL != null && radioButtonMySQL.Checked)
+                return _configFacade.GetMySqlConfigPath();
+
+            return _configFacade.GetSQLiteConfigPath(); // fallback
         }
 
-        private string DetectDatabaseType(string connectionString)
-        {
-            if (string.IsNullOrWhiteSpace(connectionString))
-                return "Nepoznat";
+        private static string DbKindToText(DatabaseKind kind)
+            => kind switch
+            {
+                DatabaseKind.SQLite => "SQLite",
+                DatabaseKind.MySQL => "MySQL",
+                _ => "Nepoznat"
+            };
 
-            string lower = connectionString.ToLowerInvariant();
-            
-            if (lower.Contains("data source") && (lower.Contains(".db") || lower.Contains("sqlite")))
-                return "SQLite";
-            else if (lower.Contains("server") || lower.Contains("host") || lower.Contains("mysql"))
-                return "MySQL";
-            else
-                return "Nepoznat";
-        }
-
-        private void btnSelect_Click(object sender, EventArgs e)
+        private async void btnSelect_Click(object sender, EventArgs e)
         {
             string selectedConfigPath = GetSelectedConfigPath();
-            
-            if (!string.IsNullOrEmpty(selectedConfigPath))
+            if (string.IsNullOrWhiteSpace(selectedConfigPath))
+                return;
+
+            try
             {
-                try
+                var preview = _configFacade.ReadPreview(selectedConfigPath);
+                if (preview == null)
                 {
-                    // Test konekcije pre potvrde
-                    string[] lines = File.ReadAllLines(selectedConfigPath);
-                    if (lines.Length >= 2)
-                    {
-                        var testService = DatabaseServiceFactory.CreateDatabaseService(lines[1]);
-                        var testResult = testService.TestConnectionAsync().Result;
-                        
-                        if (testResult)
-                        {
-                            SelectedConfigPath = selectedConfigPath;
-                            ConfigSelected = true;
-                            DialogResult = DialogResult.OK;
-                            Close();
-                        }
-                        else
-                        {
-                            MessageBox.Show("Konekcija sa bazom nije uspešna. Molimo proverite config fajl.", 
-                                          "Greška konekcije", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        }
-                    }
+                    MessageBox.Show("Config fajl nije validan.", "Greška",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
                 }
-                catch (Exception ex)
+
+                // Test konekcije (ASYNC, bez .Result deadlock-a)
+                btnSelect.Enabled = false;
+                var ok = await _configFacade.TestConnectionAsync(preview.ConnectionString);
+                btnSelect.Enabled = true;
+
+                if (ok)
                 {
-                    MessageBox.Show($"Greška pri testiranju konekcije: {ex.Message}", 
-                                  "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    SelectedConfigPath = selectedConfigPath;
+                    ConfigSelected = true;
+                    DialogResult = DialogResult.OK;
+                    Close();
                 }
+                else
+                {
+                    MessageBox.Show(
+                        "Konekcija sa bazom nije uspešna. Molimo proverite config fajl.",
+                        "Greška konekcije",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                btnSelect.Enabled = true;
+                MessageBox.Show($"Greška pri testiranju konekcije: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -175,7 +155,7 @@ namespace TuristickaAgencija.Forms
             Close();
         }
 
-        // Metoda se poziva kada se promeni radio button izbor
+        // Poveži na CheckedChanged oba radio button-a
         private void OnDatabaseTypeChanged(object sender, EventArgs e)
         {
             UpdateConfigPreview();

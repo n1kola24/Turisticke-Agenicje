@@ -1,21 +1,26 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Forms;
 using TuristickaAgencija.Models;
-using TuristickaAgencija.DataAccess;
+using TuristickaAgencija.Patterns.Facade;
 
 namespace TuristickaAgencija.Forms
 {
     /// <summary>
-    /// Form za prikaz i upravljanje destinacijama
+    /// Form za prikaz i upravljanje destinacijama (preko ITravelAgencyFacade)
     /// </summary>
     public partial class DestinationsViewForm : Form
     {
-        private readonly DestinationRepository _destinationRepository;
+        private readonly ITravelAgencyFacade _facade;
         private List<Destination> _destinations;
 
-        public DestinationsViewForm(DestinationRepository destinationRepository)
+        public DestinationsViewForm(ITravelAgencyFacade facade)
         {
-            _destinationRepository = destinationRepository ?? throw new ArgumentNullException(nameof(destinationRepository));
+            _facade = facade ?? throw new ArgumentNullException(nameof(facade));
             _destinations = new List<Destination>();
-            
+
             InitializeComponent();
             InitializeForm();
         }
@@ -23,7 +28,7 @@ namespace TuristickaAgencija.Forms
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
-            LoadDestinations();
+            LoadDestinationsAsync();
         }
 
         private void InitializeForm()
@@ -31,25 +36,26 @@ namespace TuristickaAgencija.Forms
             this.Text = "Pregled destinacija";
             this.Size = new Size(800, 600);
             this.StartPosition = FormStartPosition.CenterParent;
-            
-            // Ne učitavaj destinacije odmah, nego kada se forma prikaže
         }
 
-        private async void LoadDestinations()
+        private async void LoadDestinationsAsync()
         {
             try
             {
-                var destinations = await _destinationRepository.GetAllAsync();
-                _destinations = destinations.ToList();
+                var list = await Task.Run(() =>
+                    (_facade.GetAllDestinations() ?? Enumerable.Empty<Destination>()).ToList()
+                );
+
+                _destinations = list;
                 RefreshDestinationList();
-                
+
                 UpdateStatusMessage($"Učitano je {_destinations.Count} destinacija iz baze podataka.");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Greška pri učitavanju destinacija iz baze: {ex.Message}", 
-                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                
+                MessageBox.Show($"Greška pri učitavanju destinacija: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
                 _destinations = new List<Destination>();
                 RefreshDestinationList();
             }
@@ -59,24 +65,22 @@ namespace TuristickaAgencija.Forms
         {
             dataGridViewDestinations.DataSource = null;
             dataGridViewDestinations.DataSource = _destinations;
-            
-            // Configure columns
+
             if (dataGridViewDestinations.Columns.Count > 0)
             {
-                dataGridViewDestinations.Columns["Id"].HeaderText = "ID";
-                dataGridViewDestinations.Columns["Naziv"].HeaderText = "Naziv";
-                dataGridViewDestinations.Columns["Zemlja"].HeaderText = "Zemlja";
-                dataGridViewDestinations.Columns["Region"].HeaderText = "Region";
-                dataGridViewDestinations.Columns["Opis"].HeaderText = "Opis";
-                dataGridViewDestinations.Columns["Popularna"].HeaderText = "Popularna";
-                
-                // Adjust column widths
-                dataGridViewDestinations.Columns["Id"].Width = 50;
-                dataGridViewDestinations.Columns["Naziv"].Width = 150;
-                dataGridViewDestinations.Columns["Zemlja"].Width = 120;
-                dataGridViewDestinations.Columns["Region"].Width = 120;
-                dataGridViewDestinations.Columns["Opis"].Width = 200;
-                dataGridViewDestinations.Columns["Popularna"].Width = 80;
+                dataGridViewDestinations.Columns[nameof(Destination.Id)].HeaderText = "ID";
+                dataGridViewDestinations.Columns[nameof(Destination.Naziv)].HeaderText = "Naziv";
+                dataGridViewDestinations.Columns[nameof(Destination.Zemlja)].HeaderText = "Zemlja";
+                dataGridViewDestinations.Columns[nameof(Destination.Region)].HeaderText = "Region";
+                dataGridViewDestinations.Columns[nameof(Destination.Opis)].HeaderText = "Opis";
+                dataGridViewDestinations.Columns[nameof(Destination.Popularna)].HeaderText = "Popularna";
+
+                dataGridViewDestinations.Columns[nameof(Destination.Id)].Width = 50;
+                dataGridViewDestinations.Columns[nameof(Destination.Naziv)].Width = 150;
+                dataGridViewDestinations.Columns[nameof(Destination.Zemlja)].Width = 120;
+                dataGridViewDestinations.Columns[nameof(Destination.Region)].Width = 120;
+                dataGridViewDestinations.Columns[nameof(Destination.Opis)].Width = 200;
+                dataGridViewDestinations.Columns[nameof(Destination.Popularna)].Width = 80;
             }
         }
 
@@ -84,76 +88,69 @@ namespace TuristickaAgencija.Forms
         {
             try
             {
-                using (var addForm = new AddDestinationForm())
+                using (var addForm = new AddDestinationForm(_facade))
                 {
                     if (addForm.ShowDialog() == DialogResult.OK)
                     {
-                        var newDestination = addForm.Destination;
-                        if (newDestination != null)
-                        {
-                            var savedDestination = await _destinationRepository.AddAsync(newDestination);
-                            _destinations.Add(savedDestination);
-                            RefreshDestinationList();
-                            
-                            UpdateStatusMessage($"Destinacija {savedDestination.Naziv} je uspešno dodana.");
-                        }
+                        // AddDestinationForm već zove _facade.AddDestination; samo osveži listu
+                        await ReloadFromDbAsync();
+                        UpdateStatusMessage($"Destinacija je uspešno dodata.");
                     }
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Greška pri dodavanju destinacije: {ex.Message}", 
-                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Greška pri dodavanju destinacije: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
         private async void btnEditDestination_Click(object sender, EventArgs e)
         {
-            if (dataGridViewDestinations.CurrentRow?.DataBoundItem is Destination selectedDestination)
+            if (dataGridViewDestinations.CurrentRow?.DataBoundItem is Destination selected)
             {
                 try
                 {
-                    // Kreiraj kopiju destinacije za edit
-                    var destinationCopy = new Destination
+                    // Napravi kopiju da ne menjaš bindovani objekat dok dijalog ne potvrdi
+                    var copy = new Destination
                     {
-                        Id = selectedDestination.Id,
-                        Naziv = selectedDestination.Naziv,
-                        Zemlja = selectedDestination.Zemlja,
-                        Region = selectedDestination.Region,
-                        Opis = selectedDestination.Opis,
-                        Popularna = selectedDestination.Popularna
+                        Id = selected.Id,
+                        Naziv = selected.Naziv,
+                        Zemlja = selected.Zemlja,
+                        Region = selected.Region,
+                        Opis = selected.Opis,
+                        Popularna = selected.Popularna
                     };
 
-                    using (var editForm = new AddDestinationForm(destinationCopy))
+                    using (var editForm = new AddDestinationForm(_facade, copy))
                     {
                         if (editForm.ShowDialog() == DialogResult.OK)
                         {
-                            await _destinationRepository.UpdateAsync(destinationCopy);
-                            LoadDestinations(); // Refresh from database
-                            
-                            UpdateStatusMessage($"Destinacija {destinationCopy.Naziv} je uspešno ažurirana.");
+                            // AddDestinationForm je već uradio _facade.UpdateDestination(copy)
+                            await ReloadFromDbAsync();
+                            UpdateStatusMessage($"Destinacija {copy.Naziv} je uspešno ažurirana.");
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Greška pri ažuriranju destinacije: {ex.Message}", 
-                                  "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show($"Greška pri ažuriranju destinacije: {ex.Message}",
+                        "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
             else
             {
-                MessageBox.Show("Molimo vas da odaberete destinaciju za izmenu.", 
-                              "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Molimo vas da odaberete destinaciju za izmenu.",
+                    "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
         private async void btnDeleteDestination_Click(object sender, EventArgs e)
         {
-            if (dataGridViewDestinations.CurrentRow?.DataBoundItem is Destination selectedDestination)
+            if (dataGridViewDestinations.CurrentRow?.DataBoundItem is Destination selected)
             {
                 var result = MessageBox.Show(
-                    $"Da li ste sigurni da želite da obrišete destinaciju {selectedDestination.Naziv}?",
+                    $"Da li ste sigurni da želite da obrišete destinaciju {selected.Naziv}?",
                     "Potvrda brisanja",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question);
@@ -162,75 +159,81 @@ namespace TuristickaAgencija.Forms
                 {
                     try
                     {
-                        var success = await _destinationRepository.DeleteAsync(selectedDestination.Id);
-                        
-                        if (success)
-                        {
-                            _destinations.Remove(selectedDestination);
-                            RefreshDestinationList();
-                            
-                            UpdateStatusMessage($"Destinacija {selectedDestination.Naziv} je uspešno obrisana.");
-                        }
-                        else
-                        {
-                            MessageBox.Show("Destinacija nije mogla biti obrisana.", 
-                                          "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        }
+                        await Task.Run(() => _facade.DeleteDestination(selected.Id));
+
+                        _destinations.Remove(selected);
+                        RefreshDestinationList();
+
+                        UpdateStatusMessage($"Destinacija {selected.Naziv} je uspešno obrisana.");
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show($"Greška pri brisanju destinacije: {ex.Message}", 
-                                      "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show($"Greška pri brisanju destinacije: {ex.Message}",
+                            "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                 }
             }
             else
             {
-                MessageBox.Show("Molimo vas da odaberete destinaciju za brisanje.", 
-                              "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Molimo vas da odaberete destinaciju za brisanje.",
+                    "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
         private async void txtSearch_TextChanged(object sender, EventArgs e)
         {
             var searchText = txtSearch.Text.Trim();
+
             if (string.IsNullOrWhiteSpace(searchText))
             {
                 RefreshDestinationList();
+                return;
             }
-            else
-            {
-                try
-                {
-                    if (searchText.Length >= 2)
-                    {
-                        var searchResults = await _destinationRepository.SearchAsync(searchText);
-                        dataGridViewDestinations.DataSource = searchResults.ToList();
-                        UpdateStatusMessage($"Pronađeno {searchResults.Count()} destinacija za pretragu '{searchText}'.");
-                    }
-                    else
-                    {
-                        var filteredDestinations = _destinations.Where(d =>
-                            d.Naziv.ToLower().Contains(searchText.ToLower()) ||
-                            d.Zemlja.ToLower().Contains(searchText.ToLower()) ||
-                            (d.Region?.ToLower().Contains(searchText.ToLower()) ?? false)
-                        ).ToList();
 
-                        dataGridViewDestinations.DataSource = filteredDestinations;
-                    }
-                }
-                catch (Exception ex)
+            try
+            {
+                if (searchText.Length >= 2)
                 {
-                    Console.WriteLine($"Error during search: {ex.Message}");
-                    RefreshDestinationList();
+                    // Server-side filter kroz facade (ako implementacija vraća filtrirano)
+                    var results = await Task.Run(() =>
+                        (_facade.GetAllDestinations(searchText) ?? Enumerable.Empty<Destination>()).ToList()
+                    );
+
+                    dataGridViewDestinations.DataSource = results;
+                    UpdateStatusMessage($"Pronađeno {results.Count} destinacija za '{searchText}'.");
+                }
+                else
+                {
+                    // Lokalni filter
+                    var filtered = _destinations.Where(d =>
+                        (d.Naziv ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                        (d.Zemlja ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                        (d.Region ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase)
+                    ).ToList();
+
+                    dataGridViewDestinations.DataSource = filtered;
                 }
             }
+            catch (Exception)
+            {
+                RefreshDestinationList();
+            }
+        }
+
+        private async Task ReloadFromDbAsync()
+        {
+            var fresh = await Task.Run(() =>
+                (_facade.GetAllDestinations() ?? Enumerable.Empty<Destination>()).ToList()
+            );
+
+            _destinations = fresh;
+            RefreshDestinationList();
         }
 
         private void UpdateStatusMessage(string message)
         {
             Console.WriteLine($"DestinationsViewForm: {message}");
-            // Can be extended to show status in status bar if needed
+            // ovde može status bar ako ga imaš
         }
     }
 }
