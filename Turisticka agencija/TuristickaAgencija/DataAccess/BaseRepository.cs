@@ -31,10 +31,10 @@ namespace TuristickaAgencija.DataAccess
         {
             try
             {
-                using var connection = await _dbConnection.GetConnectionAsync();
+                var connection = await _dbConnection.GetConnectionAsync(); // ne disposujemo konekciju
                 using var command = connection.CreateCommand();
                 command.CommandText = $"SELECT COUNT(*) FROM {_tableName}";
-                
+
                 var result = command.ExecuteScalar();
                 return Convert.ToInt32(result);
             }
@@ -68,11 +68,11 @@ namespace TuristickaAgencija.DataAccess
         protected abstract Task CreateTableIfNotExistsAsync();
 
         /// <summary>
-        /// Izvršava SQL komandu
+        /// Izvršava SQL komandu (INSERT/UPDATE/DELETE)
         /// </summary>
         protected async Task<int> ExecuteNonQueryAsync(string sql, Dictionary<string, object>? parameters = null)
         {
-            using var connection = await _dbConnection.GetConnectionAsync();
+            var connection = await _dbConnection.GetConnectionAsync(); // ne disposujemo konekciju
             using var command = connection.CreateCommand();
             command.CommandText = sql;
 
@@ -91,13 +91,13 @@ namespace TuristickaAgencija.DataAccess
         }
 
         /// <summary>
-        /// Izvršava SQL query i vraća rezultate
+        /// Izvršava SQL query i vraća rezultate kao listu dictionary redova
         /// </summary>
         protected async Task<IEnumerable<Dictionary<string, object>>> ExecuteQueryAsync(string sql, Dictionary<string, object>? parameters = null)
         {
             var results = new List<Dictionary<string, object>>();
 
-            using var connection = await _dbConnection.GetConnectionAsync();
+            var connection = await _dbConnection.GetConnectionAsync(); // ne disposujemo konekciju
             using var command = connection.CreateCommand();
             command.CommandText = sql;
 

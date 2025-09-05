@@ -1,17 +1,18 @@
 using TuristickaAgencija.Models;
 using TuristickaAgencija.DataAccess;
+using TuristickaAgencija.Patterns.Facade;
 
 namespace TuristickaAgencija.Patterns
 {
     public abstract class ReservationCommand
     {
-        protected readonly ReservationRepository _reservationRepository;
+        protected readonly ITravelAgencyFacade _facade;
         protected Reservation? _reservation;
         protected bool _isExecuted = false;
 
-        protected ReservationCommand(ReservationRepository reservationRepository)
+        protected ReservationCommand(ITravelAgencyFacade facade)
         {
-            _reservationRepository = reservationRepository;
+            _facade = facade;
         }
         public abstract Task<bool> ExecuteAsync();
 
@@ -24,8 +25,8 @@ namespace TuristickaAgencija.Patterns
 
     public class AddReservationCommand : ReservationCommand
     {
-        public AddReservationCommand(ReservationRepository reservationRepository, Reservation reservation)
-            : base(reservationRepository)
+        public AddReservationCommand(ITravelAgencyFacade facade, Reservation reservation)
+            : base(facade)
         {
             _reservation = reservation;
         }
@@ -38,7 +39,7 @@ namespace TuristickaAgencija.Patterns
                     return false;
 
                 // Dodaj rezervaciju u bazu
-                var savedReservation = await _reservationRepository.AddAsync(_reservation);
+                var savedReservation = await _facade.AddReservationAsync(_reservation);
                 _reservation.Id = savedReservation.Id;
                 _isExecuted = true;
 
@@ -60,7 +61,7 @@ namespace TuristickaAgencija.Patterns
                     return false;
 
                 // Obriši rezervaciju iz baze
-                var success = await _reservationRepository.DeleteAsync(_reservation.Id);
+                var success = await _facade.DeleteReservationAsync(_reservation.Id);
                 if (success)
                 {
                     _isExecuted = false;
@@ -82,8 +83,8 @@ namespace TuristickaAgencija.Patterns
     {
         private Reservation? _backupReservation;
 
-        public RemoveReservationCommand(ReservationRepository reservationRepository, Reservation reservation)
-            : base(reservationRepository)
+        public RemoveReservationCommand(ITravelAgencyFacade facade, Reservation reservation)
+            : base(facade)
         {
             _reservation = reservation;
             // Sačuvaj backup rezervacije za undo
@@ -98,7 +99,7 @@ namespace TuristickaAgencija.Patterns
                     return false;
 
                 // Obriši rezervaciju iz baze
-                var success = await _reservationRepository.DeleteAsync(_reservation.Id);
+                var success = await _facade.DeleteReservationAsync(_reservation.Id);
                 if (success)
                 {
                     _isExecuted = true;
@@ -123,8 +124,10 @@ namespace TuristickaAgencija.Patterns
                     return false;
 
                 // Vrati rezervaciju u bazu
-                var restoredReservation = await _reservationRepository.AddAsync(_backupReservation);
-                _reservation = restoredReservation;
+                // Postavi ID na 0 jer će baza generisati novi ID za vraćenu rezervaciju
+                _backupReservation.Id = 0;
+                var restoredReservation = await _facade.AddReservationAsync(_backupReservation);
+                _reservation = restoredReservation; // Ažuriraj _reservation sa novim ID-em
                 _isExecuted = false;
 
                 Console.WriteLine($"↩️ Rezervacija #{_reservation.Id} je vraćena (undo).");
@@ -163,8 +166,8 @@ namespace TuristickaAgencija.Patterns
         private DateTime? _prethodniDatumOtkazivanja;
         private string? _prethodniRazlogOtkazivanja;
 
-        public CancelReservationCommand(ReservationRepository reservationRepository, Reservation reservation, string razlogOtkazivanja = "")
-            : base(reservationRepository)
+        public CancelReservationCommand(ITravelAgencyFacade facade, Reservation reservation, string razlogOtkazivanja = "")
+            : base(facade)
         {
             _reservation = reservation;
             _razlogOtkazivanja = razlogOtkazivanja;
@@ -186,7 +189,7 @@ namespace TuristickaAgencija.Patterns
                 _reservation.CancelReservation(_razlogOtkazivanja);
                 
                 // Ažuriraj u bazi
-                await _reservationRepository.UpdateAsync(_reservation);
+                await _facade.UpdateReservationAsync(_reservation);
                 _isExecuted = true;
 
                 Console.WriteLine($"❌ Rezervacija #{_reservation.Id} je otkazana. Razlog: {_razlogOtkazivanja}");
@@ -212,7 +215,7 @@ namespace TuristickaAgencija.Patterns
                 _reservation.RazlogOtkazivanja = _prethodniRazlogOtkazivanja ?? "";
 
                 // Ažuriraj u bazi
-                await _reservationRepository.UpdateAsync(_reservation);
+                await _facade.UpdateReservationAsync(_reservation);
                 _isExecuted = false;
 
                 Console.WriteLine($"↩️ Otkazivanje rezervacije #{_reservation.Id} je poništeno.");
@@ -231,8 +234,8 @@ namespace TuristickaAgencija.Patterns
         private readonly Reservation _updatedReservation;
         private Reservation? _backupReservation;
 
-        public UpdateReservationCommand(ReservationRepository reservationRepository, Reservation originalReservation, Reservation updatedReservation)
-            : base(reservationRepository)
+        public UpdateReservationCommand(ITravelAgencyFacade facade, Reservation originalReservation, Reservation updatedReservation)
+            : base(facade)
         {
             _reservation = originalReservation;
             _updatedReservation = updatedReservation;
@@ -250,7 +253,7 @@ namespace TuristickaAgencija.Patterns
                 CopyReservationData(_updatedReservation, _reservation);
                 
                 // Ažuriraj u bazi
-                await _reservationRepository.UpdateAsync(_reservation);
+                await _facade.UpdateReservationAsync(_reservation);
                 _isExecuted = true;
 
                 Console.WriteLine($"✏️ Rezervacija #{_reservation.Id} je uspešno ažurirana.");
@@ -274,7 +277,7 @@ namespace TuristickaAgencija.Patterns
                 CopyReservationData(_backupReservation, _reservation);
                 
                 // Ažuriraj u bazi
-                await _reservationRepository.UpdateAsync(_reservation);
+                await _facade.UpdateReservationAsync(_reservation);
                 _isExecuted = false;
 
                 Console.WriteLine($"↩️ Ažuriranje rezervacije #{_reservation.Id} je poništeno.");
