@@ -1,165 +1,316 @@
+using System;
+using System.IO;
+using System.Windows.Forms;
 using TuristickaAgencija.Forms;
 using TuristickaAgencija.Patterns;
 using TuristickaAgencija.Patterns.Facade;
+using TuristickaAgencija.Patterns.ObserverBackup;
 
-namespace TuristickaAgencija;
-
-public partial class MainForm : Form, INotificationObserver<Notification>
+namespace TuristickaAgencija
 {
-    private readonly ConfigurationManager _config;
-    private readonly NotificationService _notificationService;
-    private readonly ITravelAgencyFacade _facade;
-
-    public MainForm(ITravelAgencyFacade facade)
+    public partial class MainForm : Form, INotificationObserver<Notification>
     {
-        InitializeComponent();
+        private readonly ConfigurationManager _config;
+        private readonly NotificationService _notificationService;
+        private readonly ITravelAgencyFacade _facade;
 
-        _facade = facade ?? throw new ArgumentNullException(nameof(facade));
-        _config = ConfigurationManager.Instance;
-        _notificationService = NotificationService.Instance;
-
-        // Subscribe to notifications
-        _notificationService.Attach(this);
-
-        InitializeForm();
-    }
-
-    private void InitializeForm()
-    {
-        // Set form title from config
-        this.Text = $"{_config.AgencyName} - Glavna forma";
-
-        // Center the form
-        this.StartPosition = FormStartPosition.CenterScreen;
-        this.WindowState = FormWindowState.Maximized;
-
-        // Setup event handlers
-        SetupEventHandlers();
-
-        // Load initial UI state (bez diranja baze)
-        LoadInitialData();
-    }
-
-    private void SetupEventHandlers()
-    {
-        tabControl1.SelectedIndexChanged += TabControl1_SelectedIndexChanged;
-
-        // Učitaj ClientForm u prvi tab na početku
-        LoadClientFormInTab();
-    }
-
-    private void TabControl1_SelectedIndexChanged(object? sender, EventArgs e)
-    {
-        switch (tabControl1.SelectedIndex)
+        public MainForm(ITravelAgencyFacade facade)
         {
-            case 0: // Klijenti
-                LoadClientFormInTab();
-                break;
-            case 1: // Paketi
-                LoadPackageFormInTab();
-                break;
-            case 2: // Rezervacije
-                LoadReservationFormInTab();
-                break;
+            InitializeComponent();
+
+            _facade = facade ?? throw new ArgumentNullException(nameof(facade));
+            _config = ConfigurationManager.Instance;
+            _notificationService = NotificationService.Instance;
+
+            // Subscribe to notifications (tvoj postojeći Observer za notifikacije)
+            _notificationService.Attach(this);
+
+            InitializeForm();      // postojeća inicijalizacija forme
+            InitializeBackupTab(); // NOVO: priprema i ožičenje Backup taba
         }
-    }
 
-    private void LoadClientFormInTab()
-    {
-        try
+        private void InitializeForm()
         {
-            tabPageClients.Controls.Clear();
+            // Naslov iz config-a
+            this.Text = $"{_config.AgencyName} - Glavna forma";
 
-            var clientForm = new ClientForm(_facade)
+            // Pozicija i stanje prozora
+            this.StartPosition = FormStartPosition.CenterScreen;
+            this.WindowState = FormWindowState.Maximized;
+
+            // Handleri
+            SetupEventHandlers();
+
+            // Početno stanje UI (bez diranja baze)
+            LoadInitialData();
+        }
+
+        private void SetupEventHandlers()
+        {
+            tabControl1.SelectedIndexChanged += TabControl1_SelectedIndexChanged;
+
+            // Učitaj klijente na startu
+            LoadClientFormInTab();
+        }
+
+        private void TabControl1_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            switch (tabControl1.SelectedIndex)
             {
-                TopLevel = false,
-                FormBorderStyle = FormBorderStyle.None,
-                Dock = DockStyle.Fill
+                case 0: // Klijenti
+                    LoadClientFormInTab();
+                    break;
+                case 1: // Paketi
+                    LoadPackageFormInTab();
+                    break;
+                case 2: // Rezervacije
+                    LoadReservationFormInTab();
+                    break;
+                case 3: // Backup
+                    UpdateStatusBar("Backup panel spreman.");
+                    break;
+            }
+        }
+        private string GetConnectionStringOrThrow()
+        {
+            var cs = _config?.ConnectionString;
+            if (string.IsNullOrWhiteSpace(cs))
+                throw new InvalidOperationException("ConnectionString nije podešen u konfiguraciji.");
+            return cs!;
+        }
+        private void LoadClientFormInTab()
+        {
+            try
+            {
+                tabPageClients.Controls.Clear();
+
+                var clientForm = new ClientForm(_facade)
+                {
+                    TopLevel = false,
+                    FormBorderStyle = FormBorderStyle.None,
+                    Dock = DockStyle.Fill
+                };
+
+                tabPageClients.Controls.Add(clientForm);
+                clientForm.Show();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri učitavanju forme za klijente: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadPackageFormInTab()
+        {
+            try
+            {
+                tabPagePackages.Controls.Clear();
+
+                var packageForm = new PackageForm(_facade)
+                {
+                    TopLevel = false,
+                    FormBorderStyle = FormBorderStyle.None,
+                    Dock = DockStyle.Fill
+                };
+
+                tabPagePackages.Controls.Add(packageForm);
+                packageForm.Show();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri učitavanju forme za pakete: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadReservationFormInTab()
+        {
+            try
+            {
+                tabPageReservations.Controls.Clear();
+
+                var reservationForm = new ReservationForm(_facade)
+                {
+                    TopLevel = false,
+                    FormBorderStyle = FormBorderStyle.None,
+                    Dock = DockStyle.Fill
+                };
+
+                tabPageReservations.Controls.Add(reservationForm);
+                reservationForm.Show();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri učitavanju forme za rezervacije: {ex.Message}",
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadInitialData()
+        {
+            // Program.cs je već proverio konekciju i napravio _facade.
+            UpdateStatusBar("Aplikacija je spremna.");
+        }
+
+        private void UpdateStatusBar(string message)
+        {
+            if (toolStripStatusLabel1 != null)
+                toolStripStatusLabel1.Text = message;
+
+            Console.WriteLine($"Status: {message}");
+        }
+
+        public void Update(Notification notification)
+        {
+            // Observer za sistem notifikacija (postojeći)
+            BeginInvoke(new Action(() =>
+            {
+                UpdateStatusBar($"{notification.Type}: {notification.Message}");
+            }));
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            _notificationService.Detach(this);
+            base.OnFormClosed(e);
+        }
+
+        // =========================
+        //   BACKUP TAB (NOVO)
+        // =========================
+        private void InitializeBackupTab()
+        {
+            // Ako tab nije dodat u Designer-u, odustani (štiti od NullRef)
+            if (tabPageBackup == null) return;
+
+            // UI elementi
+            var lbl = new Label
+            {
+                Left = 15,
+                Top = 15,
+                AutoSize = true,
+                Text = "Direktorijum za bekap:"
             };
 
-            tabPageClients.Controls.Add(clientForm);
-            clientForm.Show();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"Greška pri učitavanju forme za klijente: {ex.Message}",
-                "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
-
-    private void LoadPackageFormInTab()
-    {
-        try
-        {
-            tabPagePackages.Controls.Clear();
-
-            var packageForm = new PackageForm(_facade)
+            var txtBackupDir = new TextBox
             {
-                TopLevel = false,
-                FormBorderStyle = FormBorderStyle.None,
-                Dock = DockStyle.Fill
+                Left = 15,
+                Top = 40,
+                Width = 380,
+                Text = new BackupConfig().BackupDirectory
             };
 
-            tabPagePackages.Controls.Add(packageForm);
-            packageForm.Show();
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"Greška pri učitavanju forme za pakete: {ex.Message}",
-                "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
-
-    private void LoadReservationFormInTab()
-    {
-        try
-        {
-            tabPageReservations.Controls.Clear();
-
-            var reservationForm = new ReservationForm(_facade)
+            var btnBrowse = new Button
             {
-                TopLevel = false,
-                FormBorderStyle = FormBorderStyle.None,
-                Dock = DockStyle.Fill
+                Left = txtBackupDir.Right + 5,
+                Top = 40,
+                Width = 30,
+                Text = "..."
             };
 
-            tabPageReservations.Controls.Add(reservationForm);
-            reservationForm.Show();
+            var btnBackupNow = new Button
+            {
+                Left = 15,
+                Top = 90,
+                Width = 120,
+                Height = 30,            // <<< dodaj visinu
+                Text = "Backup now",
+                Enabled = true,         // <<< obavezno uključi
+                UseVisualStyleBackColor = true
+            };
+
+            var btnStartDaily = new Button
+            {
+                Left = btnBackupNow.Right + 10,
+                Top = 90,
+                Width = 110,
+                Height = 30,
+                Text = "Start 24h",
+                Enabled = true,
+                UseVisualStyleBackColor = true
+            };
+
+            var btnStopDaily = new Button
+            {
+                Left = btnStartDaily.Right + 10,
+                Top = 90,
+                Width = 90,
+                Height = 30,
+                Text = "Stop",
+                Enabled = true,
+                UseVisualStyleBackColor = true
+            };
+
+            // Browse folder
+            btnBrowse.Click += (_, __) =>
+            {
+                using var fbd = new FolderBrowserDialog();
+                if (fbd.ShowDialog() == DialogResult.OK)
+                    txtBackupDir.Text = fbd.SelectedPath;
+            };
+
+            // Ručni backup
+            btnBackupNow.Click += (_, __) =>
+            {
+                try
+                {
+                    Directory.CreateDirectory(txtBackupDir.Text);
+
+                    // Re-init backup servisa sa izabranim direktorijumom
+                    AppServices.InitializeBackup(
+                        GetConnectionStringOrThrow(),
+                        new BackupConfig { BackupDirectory = txtBackupDir.Text }
+                    );
+
+                    AppServices.Backup.BackupNow();
+                    MessageBox.Show("Backup završen.");
+                    UpdateStatusBar("Backup završen.");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, "Greška");
+                    UpdateStatusBar("Greška pri backup-u.");
+                }
+            };
+
+            // Start 24h raspored
+            btnStartDaily.Click += (_, __) =>
+            {
+                try
+                {
+                    Directory.CreateDirectory(txtBackupDir.Text);
+                    
+                    AppServices.InitializeBackup(
+                        GetConnectionStringOrThrow(),
+                        new BackupConfig { BackupDirectory = txtBackupDir.Text }
+                    );
+
+                    AppServices.Backup.StartDaily(24);
+                    MessageBox.Show("Dnevni backup pokrenut.");
+                    UpdateStatusBar("Dnevni backup pokrenut.");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, "Greška");
+                    UpdateStatusBar("Greška pri pokretanju dnevnog backup-a.");
+                }
+            };
+
+            // Stop raspored
+            btnStopDaily.Click += (_, __) =>
+            {
+                AppServices.Backup.StopDaily();
+                MessageBox.Show("Dnevni backup zaustavljen.");
+                UpdateStatusBar("Dnevni backup zaustavljen.");
+            };
+
+            // Dodaj kontrole na tab
+            tabPageBackup.Controls.Clear();
+            tabPageBackup.Controls.AddRange(new Control[]
+            {
+                lbl, txtBackupDir, btnBrowse, btnBackupNow, btnStartDaily, btnStopDaily
+            });
         }
-        catch (Exception ex)
-        {
-            MessageBox.Show($"Greška pri učitavanju forme za rezervacije: {ex.Message}",
-                "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
-
-    private void LoadInitialData()
-    {
-        // Ovde ne pokrećemo nikakvu DB inicijalizaciju.
-        // Program.cs je već proverio konekciju i napravio _facade.
-        UpdateStatusBar("Aplikacija je spremna.");
-    }
-
-    private void UpdateStatusBar(string message)
-    {
-        if (toolStripStatusLabel1 != null)
-            toolStripStatusLabel1.Text = message;
-
-        Console.WriteLine($"Status: {message}");
-    }
-
-    public void Update(Notification notification)
-    {
-        // Handle notifications from Observer pattern
-        BeginInvoke(new Action(() =>
-        {
-            UpdateStatusBar($"{notification.Type}: {notification.Message}");
-        }));
-    }
-
-    protected override void OnFormClosed(FormClosedEventArgs e)
-    {
-        _notificationService.Detach(this);
-        base.OnFormClosed(e);
     }
 }

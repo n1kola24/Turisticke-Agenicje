@@ -1,15 +1,14 @@
+// Program.cs  (sa inicijalizacijom backup-a)
 using TuristickaAgencija.Forms;
 using TuristickaAgencija.Patterns;
 using TuristickaAgencija.Patterns.Facade;
 using TuristickaAgencija.DataAccess;
+using TuristickaAgencija.Patterns.ObserverBackup;
 
 namespace TuristickaAgencija;
 
 static class Program
 {
-    /// <summary>
-    ///  The main entry point for the application.
-    /// </summary>
     [STAThread]
     static void Main()
     {
@@ -17,13 +16,11 @@ static class Program
 
         try
         {
-            // 1) Pokaži izbor config fajla na početku
             using (var configSelector = new ConfigSelectorForm())
             {
                 if (configSelector.ShowDialog() != DialogResult.OK)
                     return;
 
-                // 2) Postavi config path i učitaj ConnectionString
                 ConfigurationManager.SetConfigPath(configSelector.SelectedConfigPath);
                 var config = ConfigurationManager.Instance;
 
@@ -34,7 +31,6 @@ static class Program
                     return;
                 }
 
-                // 3) Napravi DB konekciju i proveri je (bez diranja baze/sheme)
                 var dbConnection = DatabaseConnectionFactory.CreateConnection(config.ConnectionString);
                 var ok = dbConnection.TestConnectionAsync().GetAwaiter().GetResult();
                 if (!ok)
@@ -44,10 +40,12 @@ static class Program
                     return;
                 }
 
-                // 4) Napravi jedan Facade i prosledi ga glavnoj formi
-                ITravelAgencyFacade facade = new TravelAgencyFacade(dbConnection);
+                // >>> Observer + Backup init
+                AppServices.InitializeBackup(dbConnection.ConnectionString);
+                AppServices.Backup.StartDaily(24); // automatski bekap na 24h
+                // <<<
 
-                // IMPORTANT: MainForm treba da ima ctor: MainForm(ITravelAgencyFacade facade)
+                ITravelAgencyFacade facade = new TravelAgencyFacade(dbConnection);
                 Application.Run(new MainForm(facade));
             }
         }

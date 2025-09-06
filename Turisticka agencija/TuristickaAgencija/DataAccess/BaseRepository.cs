@@ -1,7 +1,7 @@
 using System.Data;
 using System.Linq.Expressions;
 using TuristickaAgencija.Patterns;
-
+using TuristickaAgencija.Patterns.ObserverBackup;
 namespace TuristickaAgencija.DataAccess
 {
     /// <summary>
@@ -87,7 +87,27 @@ namespace TuristickaAgencija.DataAccess
                 }
             }
 
-            return command.ExecuteNonQuery();
+           var affected = command.ExecuteNonQuery();
+
+            // Observer hook
+            if (affected > 0)
+            {
+                try
+                {
+                    AppServices.DbSubject?.Notify("DataChanged", new
+                    {
+                        Table = _tableName,
+                        RowsAffected = affected,
+                        SqlPreview = sql.Length > 120 ? sql.Substring(0, 120) + "..." : sql
+                    });
+                }
+                catch
+                {
+                    // Ignoriši exception da ne obori aplikaciju
+                }
+            }
+
+            return affected;
         }
 
         /// <summary>
