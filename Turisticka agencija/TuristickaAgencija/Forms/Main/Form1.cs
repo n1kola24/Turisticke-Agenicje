@@ -71,6 +71,7 @@ namespace TuristickaAgencija
                     break;
             }
         }
+
         private string GetConnectionStringOrThrow()
         {
             var cs = _config?.ConnectionString;
@@ -78,6 +79,7 @@ namespace TuristickaAgencija
                 throw new InvalidOperationException("ConnectionString nije podešen u konfiguraciji.");
             return cs!;
         }
+
         private void LoadClientFormInTab()
         {
             try
@@ -206,7 +208,9 @@ namespace TuristickaAgencija
                 Left = txtBackupDir.Right + 5,
                 Top = 40,
                 Width = 30,
-                Text = "..."
+                Height = 30,
+                Text = "...",
+                UseVisualStyleBackColor = true
             };
 
             var btnBackupNow = new Button
@@ -214,9 +218,9 @@ namespace TuristickaAgencija
                 Left = 15,
                 Top = 90,
                 Width = 120,
-                Height = 30,            // <<< dodaj visinu
+                Height = 30,
                 Text = "Backup now",
-                Enabled = true,         // <<< obavezno uključi
+                Enabled = true,
                 UseVisualStyleBackColor = true
             };
 
@@ -238,7 +242,7 @@ namespace TuristickaAgencija
                 Width = 90,
                 Height = 30,
                 Text = "Stop",
-                Enabled = true,
+                Enabled = false, // startuje onemogućen, biće omogućen kad pokreneš 24h
                 UseVisualStyleBackColor = true
             };
 
@@ -280,7 +284,7 @@ namespace TuristickaAgencija
                 try
                 {
                     Directory.CreateDirectory(txtBackupDir.Text);
-                    
+
                     AppServices.InitializeBackup(
                         GetConnectionStringOrThrow(),
                         new BackupConfig { BackupDirectory = txtBackupDir.Text }
@@ -289,6 +293,10 @@ namespace TuristickaAgencija
                     AppServices.Backup.StartDaily(24);
                     MessageBox.Show("Dnevni backup pokrenut.");
                     UpdateStatusBar("Dnevni backup pokrenut.");
+
+                    // >>> Disable Start, Enable Stop
+                    btnStartDaily.Enabled = false;
+                    btnStopDaily.Enabled  = true;
                 }
                 catch (Exception ex)
                 {
@@ -303,6 +311,10 @@ namespace TuristickaAgencija
                 AppServices.Backup.StopDaily();
                 MessageBox.Show("Dnevni backup zaustavljen.");
                 UpdateStatusBar("Dnevni backup zaustavljen.");
+
+                // >>> Vrati dugmad u početno stanje
+                btnStartDaily.Enabled = true;
+                btnStopDaily.Enabled  = false;
             };
 
             // Dodaj kontrole na tab
