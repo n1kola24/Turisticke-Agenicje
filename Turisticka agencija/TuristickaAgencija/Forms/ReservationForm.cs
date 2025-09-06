@@ -1,6 +1,7 @@
 using TuristickaAgencija.Models;
 using TuristickaAgencija.Patterns;
 using TuristickaAgencija.DataAccess;
+using System.Diagnostics;
 
 namespace TuristickaAgencija.Forms
 {
@@ -52,8 +53,17 @@ namespace TuristickaAgencija.Forms
                 var reservations = await _reservationRepository.GetAllAsync();
                 _reservations = reservations.ToList();
 
+                // Log each reservation
+                Debug.WriteLine("Reservations loaded:");
+                foreach (var reservation in _reservations)
+                {
+                    Debug.WriteLine($"ID: {reservation.Id}, Client: {reservation.ClientName}, Package: {reservation.PackageName}, " +
+                                    $"Destination: {reservation.PackageDestination}, Date: {reservation.DatumRezervacije}, " +
+                                    $"Passengers: {reservation.BrojPutnika}, Total Price: {reservation.UkupnaCena}, Status: {reservation.Status},, Status: {reservation.DatumPutovanja}");
+                }
+
                 RefreshReservationList();
-                
+
                 UpdateStatusMessage($"Učitano je {_reservations.Count} rezervacija iz baze podataka.");
             }
             catch (Exception ex)
@@ -110,7 +120,7 @@ namespace TuristickaAgencija.Forms
                 if (dataGridViewReservations.Columns["Napomene"] != null)
                     dataGridViewReservations.Columns["Napomene"].Visible = false;
                 if (dataGridViewReservations.Columns["DatumPutovanja"] != null)
-                    dataGridViewReservations.Columns["DatumPutovanja"].Visible = false;
+                    dataGridViewReservations.Columns["DatumPutovanja"].Visible = true;
                 if (dataGridViewReservations.Columns["DatumOtkazivanja"] != null)
                     dataGridViewReservations.Columns["DatumOtkazivanja"].Visible = false;
                 if (dataGridViewReservations.Columns["RazlogOtkazivanja"] != null)
@@ -143,26 +153,35 @@ namespace TuristickaAgencija.Forms
                         var newReservation = addForm.Reservation;
                         if (newReservation != null)
                         {
-                            // Save to database
-                            var savedReservation = await _reservationRepository.AddAsync(newReservation);
-                            
-                            // Reload to get joined data
-                            LoadReservations();
-                            
-                            _notificationService.SendNotification(
-                                NotificationType.ReservationCreated, 
-                                $"Nova rezervacija #{savedReservation.Id} je kreirana.",
-                                savedReservation);
-                                
-                            UpdateStatusMessage($"Rezervacija #{savedReservation.Id} je uspešno kreirana.");
+                            // Create and execute the AddReservationCommand
+                            var addCommand = new AddReservationCommand(_reservationRepository, newReservation);
+                            var success = await _commandManager.ExecuteCommandAsync(addCommand);
+
+                            if (success)
+                            {
+                                // Reload reservations to reflect the new addition
+                                LoadReservations();
+
+                                _notificationService.SendNotification(
+                                    NotificationType.ReservationCreated,
+                                    $"Nova rezervacija #{newReservation.Id} je kreirana.",
+                                    newReservation);
+
+                                UpdateStatusMessage($"Rezervacija #{newReservation.Id} je uspešno kreirana.");
+
+                            }
+                            else
+                            {
+                                MessageBox.Show("Greška pri dodavanju rezervacije.", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            }
                         }
                     }
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Greška pri dodavanju rezervacije: {ex.Message}", 
-                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Greška pri dodavanju rezervacije: {ex.Message}",
+                                "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -176,31 +195,35 @@ namespace TuristickaAgencija.Forms
                     {
                         if (editForm.ShowDialog() == DialogResult.OK)
                         {
-                            // Update in database
-                            await _reservationRepository.UpdateAsync(selectedReservation);
-                            
-                            // Refresh local list
-                            LoadReservations();
-                            
-                            _notificationService.SendNotification(
-                                NotificationType.ReservationCreated, 
-                                $"Rezervacija #{selectedReservation.Id} je ažurirana.",
-                                selectedReservation);
-                                
-                            UpdateStatusMessage($"Rezervacija #{selectedReservation.Id} je uspešno ažurirana.");
+                            var updatedReservation = editForm.Reservation;
+                            if (updatedReservation != null)
+                            {
+                                // Update in database
+                                await _reservationRepository.UpdateAsync(selectedReservation);
+
+                                // Refresh local list
+                                LoadReservations();
+
+                                _notificationService.SendNotification(
+                                    NotificationType.ReservationCreated,
+                                    $"Rezervacija #{selectedReservation.Id} je ažurirana.",
+                                    selectedReservation);
+
+                                UpdateStatusMessage($"Rezervacija #{selectedReservation.Id} je uspešno ažurirana.");
+                            }
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Greška pri ažuriranju rezervacije: {ex.Message}", 
-                                  "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show($"Greška pri ažuriranju rezervacije: {ex.Message}",
+                                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
             else
             {
-                MessageBox.Show("Molimo vas da odaberete rezervaciju za izmenu.", 
-                              "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Molimo vas da odaberete rezervaciju za izmenu.",
+                                "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
@@ -283,8 +306,8 @@ namespace TuristickaAgencija.Forms
                         {
                             _reservations.Remove(selectedReservation);
                             RefreshReservationList();
-                            
                             UpdateStatusMessage($"Rezervacija #{selectedReservation.Id} je uspešno obrisana. (Undo dostupan)");
+                            UpdateUndoRedoButtons();
                         }
                         else
                         {

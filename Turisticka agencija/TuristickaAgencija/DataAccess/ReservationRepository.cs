@@ -81,6 +81,10 @@ namespace TuristickaAgencija.DataAccess
                                     {GetParameterPrefix()}datum, {GetParameterPrefix()}datumPutovanja, 
                                     {GetParameterPrefix()}putnici, {GetParameterPrefix()}cena, 
                                     {GetParameterPrefix()}status, {GetParameterPrefix()}napomene)";
+                if (reservation.DatumPutovanja == default)
+                {
+                    throw new ArgumentException("DatumPutovanja must be set before adding a reservation.");
+                }
 
                 var parameters = new Dictionary<string, object>
                 {
@@ -333,6 +337,11 @@ namespace TuristickaAgencija.DataAccess
             if (row["DatumRezervacije"] != null && DateTime.TryParse(row["DatumRezervacije"].ToString(), out var datum))
             {
                 reservation.DatumRezervacije = datum;
+            }
+
+            if (row["DatumPutovanja"] != null && DateTime.TryParse(row["DatumPutovanja"].ToString(), out var dolazak))
+            {
+                reservation.DatumPutovanja = dolazak;
             }
 
             // Dodaj informacije o klijentu i paketu za prikaz

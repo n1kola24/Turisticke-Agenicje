@@ -36,6 +36,8 @@ namespace TuristickaAgencija.Forms
             this.labelSearch = new System.Windows.Forms.Label();
             this.panel1 = new System.Windows.Forms.Panel();
             this.panel2 = new System.Windows.Forms.Panel();
+            this.btnUndo = new System.Windows.Forms.Button();
+            this.btnRedo = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.dataGridViewClients)).BeginInit();
             this.panel1.SuspendLayout();
             this.panel2.SuspendLayout();
@@ -119,6 +121,8 @@ namespace TuristickaAgencija.Forms
             this.panel1.Controls.Add(this.btnDeleteClient);
             this.panel1.Controls.Add(this.txtSearch);
             this.panel1.Controls.Add(this.labelSearch);
+            this.panel1.Controls.Add(this.btnUndo);
+            this.panel1.Controls.Add(this.btnRedo);
             this.panel1.Dock = System.Windows.Forms.DockStyle.Top;
             this.panel1.Location = new System.Drawing.Point(0, 0);
             this.panel1.Name = "panel1";
@@ -134,6 +138,28 @@ namespace TuristickaAgencija.Forms
             this.panel2.Name = "panel2";
             this.panel2.Size = new System.Drawing.Size(884, 459);
             this.panel2.TabIndex = 7;
+            
+            // 
+            // btnUndo
+            // 
+            this.btnUndo.Location = new System.Drawing.Point(330, 12);
+            this.btnUndo.Name = "btnUndo";
+            this.btnUndo.Size = new System.Drawing.Size(100, 30);
+            this.btnUndo.TabIndex = 8;
+            this.btnUndo.Text = "↩️ Undo";
+            this.btnUndo.UseVisualStyleBackColor = true;
+            this.btnUndo.Click += new System.EventHandler(this.btnUndo_Click);
+            
+            // 
+            // btnRedo
+            // 
+            this.btnRedo.Location = new System.Drawing.Point(436, 12);
+            this.btnRedo.Name = "btnRedo";
+            this.btnRedo.Size = new System.Drawing.Size(100, 30);
+            this.btnRedo.TabIndex = 9;
+            this.btnRedo.Text = "Redo";
+            this.btnRedo.UseVisualStyleBackColor = true;
+            this.btnRedo.Click += new System.EventHandler(this.btnRedo_Click);
             
             // 
             // ClientForm
@@ -162,5 +188,7 @@ namespace TuristickaAgencija.Forms
         private System.Windows.Forms.Label labelSearch;
         private System.Windows.Forms.Panel panel1;
         private System.Windows.Forms.Panel panel2;
+        private Button btnUndo;
+        private Button btnRedo;
     }
 }

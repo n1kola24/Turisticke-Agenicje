@@ -13,6 +13,8 @@ namespace TuristickaAgencija.Forms
         private readonly ClientRepository _clientRepository;
         private List<Client> _clients;
 
+        private readonly ClientCommandManager _commandManager;
+
         public ClientForm()
         {
             InitializeComponent();
@@ -24,7 +26,8 @@ namespace TuristickaAgencija.Forms
             var config = ConfigurationManager.Instance;
             var dbConnection = DatabaseConnectionFactory.CreateConnection(config.ConnectionString);
             _clientRepository = new ClientRepository(dbConnection);
-            
+            _commandManager = new ClientCommandManager(); // Initialize the command manager
+
             InitializeForm();
         }
 
@@ -33,7 +36,8 @@ namespace TuristickaAgencija.Forms
             this.Text = "Upravljanje klijentima";
             this.Size = new Size(900, 600);
             this.StartPosition = FormStartPosition.CenterParent;
-            
+
+            UpdateUndoRedoButtons(); // Initialize button states
             LoadClients();
         }
 
@@ -51,9 +55,9 @@ namespace TuristickaAgencija.Forms
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Greška pri učitavanju klijenata iz baze: {ex.Message}", 
+                MessageBox.Show($"Greška pri učitavanju klijenata iz baze: {ex.Message}",
                               "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                
+
                 // Fallback - prikaži praznu listu
                 _clients = new List<Client>();
                 RefreshClientList();
@@ -64,7 +68,7 @@ namespace TuristickaAgencija.Forms
         {
             dataGridViewClients.DataSource = null;
             dataGridViewClients.DataSource = _clients;
-            
+
             // Configure columns
             if (dataGridViewClients.Columns.Count > 0)
             {
@@ -75,7 +79,7 @@ namespace TuristickaAgencija.Forms
                 dataGridViewClients.Columns["DatumRodjenja"].HeaderText = "Datum rođenja";
                 dataGridViewClients.Columns["Email"].HeaderText = "Email";
                 dataGridViewClients.Columns["BrojTelefona"].HeaderText = "Telefon";
-                
+
                 // Hide navigation properties
                 if (dataGridViewClients.Columns["Rezervacije"] != null)
                     dataGridViewClients.Columns["Rezervacije"].Visible = false;
@@ -95,21 +99,20 @@ namespace TuristickaAgencija.Forms
                     {
                         try
                         {
-                            // Save to database
-                            var savedClient = await _clientRepository.AddAsync(newClient);
-                            _clients.Add(savedClient);
-                            RefreshClientList();
-                            
-                            _notificationService.SendNotification(
-                                NotificationType.ClientAdded, 
-                                $"Novi klijent {savedClient.Ime} {savedClient.Prezime} je dodat u bazu.",
-                                savedClient);
-                                
-                            UpdateStatusMessage($"Klijent {savedClient.Ime} {savedClient.Prezime} je uspešno dodat.");
+                            var addCommand = new AddClientCommand(_clientRepository, newClient);
+                            var success = await _commandManager.ExecuteCommandAsync(addCommand);
+
+                            if (success)
+                            {
+                                _clients.Add(newClient);
+                                RefreshClientList();
+                                UpdateStatusMessage($"Klijent {newClient.Ime} {newClient.Prezime} je uspešno dodat.");
+                                UpdateUndoRedoButtons();
+                            }
                         }
                         catch (Exception ex)
                         {
-                            MessageBox.Show($"Greška pri čuvanju klijenta: {ex.Message}", 
+                            MessageBox.Show($"Greška pri dodavanju klijenta: {ex.Message}",
                                           "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }
                     }
@@ -121,36 +124,48 @@ namespace TuristickaAgencija.Forms
         {
             if (dataGridViewClients.CurrentRow?.DataBoundItem is Client selectedClient)
             {
+                var originalClient = new Client
+                {
+                    Id = selectedClient.Id,
+                    Ime = selectedClient.Ime,
+                    Prezime = selectedClient.Prezime,
+                    BrojPasosa = selectedClient.BrojPasosa,
+                    DatumRodjenja = selectedClient.DatumRodjenja,
+                    Email = selectedClient.Email,
+                    BrojTelefona = selectedClient.BrojTelefona
+                };
+
                 using (var editForm = new AddClientForm(selectedClient))
                 {
                     if (editForm.ShowDialog() == DialogResult.OK)
                     {
-                        try
+                        var updatedClient = editForm.Client;
+                        if (updatedClient != null)
                         {
-                            // Update in database
-                            await _clientRepository.UpdateAsync(selectedClient);
-                            
-                            // Refresh local list
-                            LoadClients();
-                            
-                            _notificationService.SendNotification(
-                                NotificationType.ClientUpdated, 
-                                $"Klijent {selectedClient.Ime} {selectedClient.Prezime} je ažuriran u bazi.",
-                                selectedClient);
-                                
-                            UpdateStatusMessage($"Klijent {selectedClient.Ime} {selectedClient.Prezime} je uspešno ažuriran.");
-                        }
-                        catch (Exception ex)
-                        {
-                            MessageBox.Show($"Greška pri ažuriranju klijenta: {ex.Message}", 
-                                          "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            try
+                            {
+                                var editCommand = new EditClientCommand(_clientRepository, originalClient, updatedClient);
+                                var success = await _commandManager.ExecuteCommandAsync(editCommand);
+
+                                if (success)
+                                {
+                                    LoadClients();
+                                    UpdateStatusMessage($"Klijent {updatedClient.Ime} {updatedClient.Prezime} je uspešno ažuriran.");
+                                    UpdateUndoRedoButtons();
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                MessageBox.Show($"Greška pri ažuriranju klijenta: {ex.Message}",
+                                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            }
                         }
                     }
                 }
             }
             else
             {
-                MessageBox.Show("Molimo vas da odaberete klijenta za izmenu.", 
+                MessageBox.Show("Molimo vas da odaberete klijenta za izmenu.",
                               "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
@@ -160,7 +175,7 @@ namespace TuristickaAgencija.Forms
             if (dataGridViewClients.CurrentRow?.DataBoundItem is Client selectedClient)
             {
                 var result = MessageBox.Show(
-                    $"Da li ste sigurni da želite da obrišete klijenta {selectedClient.Ime} {selectedClient.Prezime}?\n\nOva akcija je nepovratna!",
+                    $"Da li ste sigurni da želite da obrišete klijenta {selectedClient.Ime} {selectedClient.Prezime}?",
                     "Potvrda brisanja",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question);
@@ -169,30 +184,20 @@ namespace TuristickaAgencija.Forms
                 {
                     try
                     {
-                        // Delete from database
-                        var success = await _clientRepository.DeleteAsync(selectedClient.Id);
-                        
+                        var deleteCommand = new DeleteClientCommand(_clientRepository, selectedClient);
+                        var success = await _commandManager.ExecuteCommandAsync(deleteCommand);
+
                         if (success)
                         {
                             _clients.Remove(selectedClient);
                             RefreshClientList();
-                            
-                            _notificationService.SendNotification(
-                                NotificationType.ClientDeleted, 
-                                $"Klijent {selectedClient.Ime} {selectedClient.Prezime} je obrisan iz baze.",
-                                selectedClient);
-                                
                             UpdateStatusMessage($"Klijent {selectedClient.Ime} {selectedClient.Prezime} je uspešno obrisan.");
-                        }
-                        else
-                        {
-                            MessageBox.Show("Klijent nije mogao biti obrisan iz baze podataka.", 
-                                          "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            UpdateUndoRedoButtons();
                         }
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show($"Greška pri brisanju klijenta: {ex.Message}", 
+                        MessageBox.Show($"Greška pri brisanju klijenta: {ex.Message}",
                                       "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                 }
@@ -274,6 +279,66 @@ namespace TuristickaAgencija.Forms
         {
             _notificationService.Detach(this);
             base.OnFormClosed(e);
+        }
+
+        private void UpdateUndoRedoButtons()
+        {
+            if (btnUndo != null && btnRedo != null)
+            {
+                btnUndo.Enabled = _commandManager.CanUndo;
+                btnRedo.Enabled = _commandManager.CanRedo;
+
+                btnUndo.Text = _commandManager.CanUndo ? $"↩️ Undo ({_commandManager.ExecutedCommandsCount})" : "↩️ Undo";
+                btnRedo.Text = _commandManager.CanRedo ? $"↪️ Redo ({_commandManager.UndoneCommandsCount})" : "↪️ Redo";
+            }
+        }
+
+        private async void btnUndo_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                var success = await _commandManager.UndoAsync();
+                if (success)
+                {
+                    LoadClients(); // Refresh client list
+                    UpdateStatusMessage("Poslednja akcija je poništena.");
+                }
+                else
+                {
+                    UpdateStatusMessage("Nema akcija za poništavanje.");
+                }
+
+                UpdateUndoRedoButtons();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri poništavanju akcije: {ex.Message}",
+                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private async void btnRedo_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                var success = await _commandManager.RedoAsync();
+                if (success)
+                {
+                    LoadClients(); // Refresh client list
+                    UpdateStatusMessage("Akcija je ponovljena.");
+                }
+                else
+                {
+                    UpdateStatusMessage("Nema akcija za ponavljanje.");
+                }
+
+                UpdateUndoRedoButtons();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri ponavljanju akcije: {ex.Message}",
+                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 }

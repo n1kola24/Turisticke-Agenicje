@@ -197,5 +197,15 @@ namespace TuristickaAgencija.Forms
 
             return true;
         }
+
+        private void btnUndo_Click(object sender, EventArgs e)
+        {
+            MessageBox.Show("Undo action triggered.");
+        }
+
+        private void btnRedo_Click(object sender, EventArgs e)
+        {
+            MessageBox.Show("Redo action triggered.");
+        }
     }
 }

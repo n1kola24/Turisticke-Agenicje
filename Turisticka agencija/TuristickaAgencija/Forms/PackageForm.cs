@@ -1,16 +1,15 @@
 using TuristickaAgencija.Models;
 using TuristickaAgencija.Patterns;
 using TuristickaAgencija.DataAccess;
+using TuristickaAgencija.Patterns.Memento.PackageMemento;
 
 namespace TuristickaAgencija.Forms
 {
-    /// <summary>
-    /// Form za upravljanje paketima
-    /// </summary>
     public partial class PackageForm : Form, INotificationObserver<Notification>
     {
         private readonly NotificationService _notificationService;
         private readonly PackageRepository _packageRepository;
+        private readonly PackageCommandManager _commandManager;
         private List<Package> _packages;
 
         public PackageForm()
@@ -19,12 +18,13 @@ namespace TuristickaAgencija.Forms
             _notificationService = NotificationService.Instance;
             _notificationService.Attach(this);
             _packages = new List<Package>();
-            
+
             // Initialize database connection and repository
             var config = ConfigurationManager.Instance;
             var dbConnection = DatabaseConnectionFactory.CreateConnection(config.ConnectionString);
             _packageRepository = new PackageRepository(dbConnection);
-            
+            _commandManager = new PackageCommandManager(); // Initialize the command manager
+
             InitializeForm();
         }
 
@@ -33,7 +33,8 @@ namespace TuristickaAgencija.Forms
             this.Text = "Upravljanje paketima";
             this.Size = new Size(1000, 650);
             this.StartPosition = FormStartPosition.CenterParent;
-            
+
+            UpdateUndoRedoButtons(); // Initialize button states
             LoadPackages();
         }
 
@@ -41,20 +42,15 @@ namespace TuristickaAgencija.Forms
         {
             try
             {
-                // Load packages from database
                 var packages = await _packageRepository.GetAllAsync();
                 _packages = packages.ToList();
-
                 RefreshPackageList();
-                
                 UpdateStatusMessage($"Učitano je {_packages.Count} paketa iz baze podataka.");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Greška pri učitavanju paketa iz baze: {ex.Message}", 
+                MessageBox.Show($"Greška pri učitavanju paketa iz baze: {ex.Message}",
                               "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                
-                // Fallback - prikaži praznu listu
                 _packages = new List<Package>();
                 RefreshPackageList();
             }
@@ -64,8 +60,7 @@ namespace TuristickaAgencija.Forms
         {
             dataGridViewPackages.DataSource = null;
             dataGridViewPackages.DataSource = _packages;
-            
-            // Configure columns
+
             if (dataGridViewPackages.Columns.Count > 0)
             {
                 dataGridViewPackages.Columns["Id"].HeaderText = "ID";
@@ -75,14 +70,12 @@ namespace TuristickaAgencija.Forms
                 dataGridViewPackages.Columns["Cena"].HeaderText = "Cena (RSD)";
                 dataGridViewPackages.Columns["BrojDana"].HeaderText = "Dani";
                 dataGridViewPackages.Columns["TipPrevoza"].HeaderText = "Prevoz";
-                
-                // Format cena column
+
                 if (dataGridViewPackages.Columns["Cena"] is DataGridViewColumn cenaColumn)
                 {
                     cenaColumn.DefaultCellStyle.Format = "N2";
                 }
-                
-                // Hide complex columns
+
                 if (dataGridViewPackages.Columns["Rezervacije"] != null)
                     dataGridViewPackages.Columns["Rezervacije"].Visible = false;
                 if (dataGridViewPackages.Columns["DatumKreiranja"] != null)
@@ -96,34 +89,33 @@ namespace TuristickaAgencija.Forms
 
         private async void btnAddPackage_Click(object sender, EventArgs e)
         {
-            try
+            using (var addForm = new AddPackageForm())
             {
-                using (var addForm = new AddPackageForm())
+                if (addForm.ShowDialog() == DialogResult.OK)
                 {
-                    if (addForm.ShowDialog() == DialogResult.OK)
+                    var newPackage = addForm.Package;
+                    if (newPackage != null)
                     {
-                        var newPackage = addForm.Package;
-                        if (newPackage != null)
+                        try
                         {
-                            // Save to database
-                            var savedPackage = await _packageRepository.AddAsync(newPackage);
-                            _packages.Add(savedPackage);
-                            RefreshPackageList();
-                            
-                            _notificationService.SendNotification(
-                                NotificationType.PackageAdded, 
-                                $"Novi paket {savedPackage.Naziv} je dodat u bazu.",
-                                savedPackage);
-                                
-                            UpdateStatusMessage($"Paket {savedPackage.Naziv} je uspešno dodat.");
+                            var addCommand = new AddPackageCommand(_packageRepository, newPackage);
+                            var success = await _commandManager.ExecuteCommandAsync(addCommand);
+
+                            if (success)
+                            {
+                                _packages.Add(newPackage);
+                                RefreshPackageList();
+                                UpdateStatusMessage($"Paket {newPackage.Naziv} je uspešno dodat.");
+                                UpdateUndoRedoButtons();
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            MessageBox.Show($"Greška pri dodavanju paketa: {ex.Message}",
+                                          "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }
                     }
                 }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Greška pri dodavanju paketa: {ex.Message}", 
-                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -131,36 +123,51 @@ namespace TuristickaAgencija.Forms
         {
             if (dataGridViewPackages.CurrentRow?.DataBoundItem is Package selectedPackage)
             {
-                try
+                var originalPackage = new SeaPackageMemento(
+                    id: selectedPackage.Id,
+                    naziv: selectedPackage.Naziv,
+                    cena: selectedPackage.Cena,
+                    vrstaPaketa: selectedPackage.VrstaPaketa,
+                    opis: selectedPackage.Opis,
+                    destinacija: selectedPackage.Destinacija,
+                    tipPrevoza: selectedPackage.TipPrevoza,
+                    brojDana: selectedPackage.BrojDana,
+                    datumKreiranja: selectedPackage.DatumKreiranja,
+                    aktivan: selectedPackage.Aktivan,
+                    vrstaSmestaja: "Hotel" // Example property for SeaPackageMemento
+                ).GetState();
+
+                using (var editForm = new AddPackageForm(selectedPackage))
                 {
-                    using (var editForm = new AddPackageForm(selectedPackage))
+                    if (editForm.ShowDialog() == DialogResult.OK)
                     {
-                        if (editForm.ShowDialog() == DialogResult.OK)
+                        var updatedPackage = editForm.Package;
+                        if (updatedPackage != null)
                         {
-                            // Update in database
-                            await _packageRepository.UpdateAsync(selectedPackage);
-                            
-                            // Refresh local list
-                            LoadPackages();
-                            
-                            _notificationService.SendNotification(
-                                NotificationType.PackageUpdated, 
-                                $"Paket {selectedPackage.Naziv} je ažuriran u bazi.",
-                                selectedPackage);
-                                
-                            UpdateStatusMessage($"Paket {selectedPackage.Naziv} je uspešno ažuriran.");
+                            try
+                            {
+                                var editCommand = new UpdatePackageCommand(_packageRepository, originalPackage, updatedPackage);
+                                var success = await _commandManager.ExecuteCommandAsync(editCommand);
+
+                                if (success)
+                                {
+                                    LoadPackages();
+                                    UpdateStatusMessage($"Paket {updatedPackage.Naziv} je uspešno ažuriran.");
+                                    UpdateUndoRedoButtons();
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                MessageBox.Show($"Greška pri ažuriranju paketa: {ex.Message}",
+                                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                            }
                         }
                     }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Greška pri ažuriranju paketa: {ex.Message}", 
-                                  "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
             else
             {
-                MessageBox.Show("Molimo vas da odaberete paket za izmenu.", 
+                MessageBox.Show("Molimo vas da odaberete paket za izmenu.",
                               "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
@@ -170,7 +177,7 @@ namespace TuristickaAgencija.Forms
             if (dataGridViewPackages.CurrentRow?.DataBoundItem is Package selectedPackage)
             {
                 var result = MessageBox.Show(
-                    $"Da li ste sigurni da želite da obrišete paket {selectedPackage.Naziv}?\n\nPaket će biti deaktiviran, ne obrisan potpuno.",
+                    $"Da li ste sigurni da želite da obrišete paket {selectedPackage.Naziv}?",
                     "Potvrda brisanja",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question);
@@ -179,38 +186,88 @@ namespace TuristickaAgencija.Forms
                 {
                     try
                     {
-                        // Soft delete from database
-                        var success = await _packageRepository.DeleteAsync(selectedPackage.Id);
-                        
+                        var deleteCommand = new RemovePackageCommand(_packageRepository, selectedPackage);
+                        var success = await _commandManager.ExecuteCommandAsync(deleteCommand);
+
                         if (success)
                         {
                             _packages.Remove(selectedPackage);
                             RefreshPackageList();
-                            
-                            _notificationService.SendNotification(
-                                NotificationType.PackageDeleted, 
-                                $"Paket {selectedPackage.Naziv} je deaktiviran.",
-                                selectedPackage);
-                                
-                            UpdateStatusMessage($"Paket {selectedPackage.Naziv} je uspešno deaktiviran.");
-                        }
-                        else
-                        {
-                            MessageBox.Show("Paket nije mogao biti deaktiviran.", 
-                                          "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            UpdateStatusMessage($"Paket {selectedPackage.Naziv} je uspešno obrisan.");
+                            UpdateUndoRedoButtons();
                         }
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show($"Greška pri deaktiviranju paketa: {ex.Message}", 
+                        MessageBox.Show($"Greška pri brisanju paketa: {ex.Message}",
                                       "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                 }
             }
             else
             {
-                MessageBox.Show("Molimo vas da odaberete paket za brisanje.", 
+                MessageBox.Show("Molimo vas da odaberete paket za brisanje.",
                               "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void UpdateUndoRedoButtons()
+        {
+            if (btnUndo != null && btnRedo != null)
+            {
+                btnUndo.Enabled = _commandManager.CanUndo;
+                btnRedo.Enabled = _commandManager.CanRedo;
+
+                btnUndo.Text = _commandManager.CanUndo ? $"↩️ Undo ({_commandManager.ExecutedCommandsCount})" : "↩️ Undo";
+                btnRedo.Text = _commandManager.CanRedo ? $"↪️ Redo ({_commandManager.UndoneCommandsCount})" : "↪️ Redo";
+            }
+        }
+
+        private async void btnUndo_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                var success = await _commandManager.UndoAsync();
+                if (success)
+                {
+                    LoadPackages();
+                    UpdateStatusMessage("Poslednja akcija je poništena.");
+                }
+                else
+                {
+                    UpdateStatusMessage("Nema akcija za poništavanje.");
+                }
+
+                UpdateUndoRedoButtons();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri poništavanju akcije: {ex.Message}",
+                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private async void btnRedo_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                var success = await _commandManager.RedoAsync();
+                if (success)
+                {
+                    LoadPackages();
+                    UpdateStatusMessage("Akcija je ponovljena.");
+                }
+                else
+                {
+                    UpdateStatusMessage("Nema akcija za ponavljanje.");
+                }
+
+                UpdateUndoRedoButtons();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri ponavljanju akcije: {ex.Message}",
+                              "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -225,29 +282,13 @@ namespace TuristickaAgencija.Forms
             {
                 try
                 {
-                    // Koristi database search ako je search text dovoljno dugačak
-                    if (searchText.Length >= 2)
-                    {
-                        var searchResults = await _packageRepository.SearchAsync(searchText);
-                        dataGridViewPackages.DataSource = searchResults.ToList();
-                        UpdateStatusMessage($"Pronađeno {searchResults.Count()} paketa za pretragu '{searchText}'.");
-                    }
-                    else
-                    {
-                        // Za kratke search termine koristi lokalnu pretragu
-                        var filteredPackages = _packages.Where(p =>
-                            p.Naziv.ToLower().Contains(searchText.ToLower()) ||
-                            p.Destinacija.ToLower().Contains(searchText.ToLower()) ||
-                            p.VrstaPaketa.ToLower().Contains(searchText.ToLower())
-                        ).ToList();
-
-                        dataGridViewPackages.DataSource = filteredPackages;
-                    }
+                    var searchResults = await _packageRepository.SearchAsync(searchText);
+                    dataGridViewPackages.DataSource = searchResults.ToList();
+                    UpdateStatusMessage($"Pronađeno {searchResults.Count()} paketa za pretragu '{searchText}'.");
                 }
                 catch (Exception ex)
                 {
                     Console.WriteLine($"Error during search: {ex.Message}");
-                    // Fallback na lokalnu pretragu
                     RefreshPackageList();
                 }
             }
@@ -255,54 +296,37 @@ namespace TuristickaAgencija.Forms
 
         private async void cmbPackageType_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (cmbPackageType.SelectedItem != null)
+            var selectedType = cmbPackageType.SelectedItem.ToString();
+            if (selectedType == "Svi tipovi")
             {
-                var selectedType = cmbPackageType.SelectedItem.ToString();
-                
-                if (selectedType == "Svi tipovi")
-                {
-                    RefreshPackageList();
-                }
-                else
-                {
-                    try
-                    {
-                        var filteredPackages = await _packageRepository.GetByTypeAsync(selectedType);
-                        dataGridViewPackages.DataSource = filteredPackages.ToList();
-                        UpdateStatusMessage($"Prikazano {filteredPackages.Count()} paketa tipa '{selectedType}'.");
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error filtering by type: {ex.Message}");
-                        RefreshPackageList();
-                    }
-                }
+                RefreshPackageList();
             }
+            else
+            {
+                var filteredPackages = await _packageRepository.GetByTypeAsync(selectedType);
+                dataGridViewPackages.DataSource = filteredPackages.ToList();
+                UpdateStatusMessage($"Prikazano {filteredPackages.Count()} paketa tipa '{selectedType}'.");}
         }
 
         public void Update(Notification notification)
         {
-            // Handle notifications from Observer pattern
             if (InvokeRequired)
             {
                 BeginInvoke(new Action<Notification>(Update), notification);
                 return;
             }
 
-            // Process notifications related to packages
             switch (notification.Type)
             {
                 case NotificationType.PackageAdded:
                 case NotificationType.PackageUpdated:
                 case NotificationType.PackageDeleted:
-                    // Refresh if needed
                     break;
             }
         }
 
         private void UpdateStatusMessage(string message)
         {
-            // Pošalji poruku kroz notification sistem
             Console.WriteLine($"PackageForm: {message}");
         }
 
