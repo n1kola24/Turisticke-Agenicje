@@ -5,6 +5,7 @@ using TuristickaAgencija.Forms;
 using TuristickaAgencija.Patterns;
 using TuristickaAgencija.Patterns.Facade;
 using TuristickaAgencija.Patterns.ObserverBackup;
+using TuristickaAgencija.Patterns.Decorator;
 
 namespace TuristickaAgencija
 {
@@ -43,6 +44,9 @@ namespace TuristickaAgencija
 
             // Početno stanje UI (bez diranja baze)
             LoadInitialData();
+
+            // Dodaj theme selection
+            SetupThemeSelection();
         }
 
         private void SetupEventHandlers()
@@ -93,6 +97,9 @@ namespace TuristickaAgencija
                     Dock = DockStyle.Fill
                 };
 
+                // Primeni trenutnu temu na formu
+                ThemeManager.Instance.ApplyCurrentTheme(clientForm);
+
                 tabPageClients.Controls.Add(clientForm);
                 clientForm.Show();
             }
@@ -116,6 +123,9 @@ namespace TuristickaAgencija
                     Dock = DockStyle.Fill
                 };
 
+                // Primeni trenutnu temu na formu
+                ThemeManager.Instance.ApplyCurrentTheme(packageForm);
+
                 tabPagePackages.Controls.Add(packageForm);
                 packageForm.Show();
             }
@@ -138,6 +148,9 @@ namespace TuristickaAgencija
                     FormBorderStyle = FormBorderStyle.None,
                     Dock = DockStyle.Fill
                 };
+
+                // Primeni trenutnu temu na formu
+                ThemeManager.Instance.ApplyCurrentTheme(reservationForm);
 
                 tabPageReservations.Controls.Add(reservationForm);
                 reservationForm.Show();
@@ -323,6 +336,57 @@ namespace TuristickaAgencija
             {
                 lbl, txtBackupDir, btnBrowse, btnBackupNow, btnStartDaily, btnStopDaily
             });
+        }
+
+        /// Postavi theme selection koristeći Decorator pattern
+        private void SetupThemeSelection()
+        {
+            // Kreiraj ToolStrip za theme selection u menu bar-u
+            var themeToolStrip = new ToolStrip();
+            
+            // Dodaj label
+            var lblTheme = new ToolStripLabel("Tema:");
+            
+            // Kreiraj ComboBox za izbor teme
+            var cmbTheme = new ToolStripComboBox
+            {
+                Width = 120,
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+
+            // Popuni dostupne teme
+            var themes = ThemeManager.Instance.GetAvailableThemes();
+            cmbTheme.Items.AddRange(themes.ToArray());
+            cmbTheme.SelectedIndex = 0; // Default tema
+
+            // Event handler za promenu teme
+            cmbTheme.SelectedIndexChanged += (sender, e) =>
+            {
+                var selectedTheme = cmbTheme.SelectedItem?.ToString() ?? "Default";
+                ThemeManager.Instance.ApplyTheme(this, selectedTheme);
+                
+                // Primeni temu i na sve otvorene forme
+                foreach (Form openForm in Application.OpenForms)
+                {
+                    if (openForm != this)
+                    {
+                        ThemeManager.Instance.ApplyTheme(openForm, selectedTheme);
+                    }
+                }
+            };
+
+            // Dodaj kontrole u ToolStrip
+            themeToolStrip.Items.Add(lblTheme);
+            themeToolStrip.Items.Add(cmbTheme);
+            
+            // Postavi ToolStrip u gornji desni ugao
+            themeToolStrip.Dock = DockStyle.None;
+            themeToolStrip.Location = new System.Drawing.Point(this.Width - 200, 0);
+            themeToolStrip.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+
+            // Dodaj ToolStrip na formu
+            this.Controls.Add(themeToolStrip);
+            themeToolStrip.BringToFront();
         }
     }
 }

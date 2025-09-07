@@ -49,12 +49,13 @@ namespace TuristickaAgencija.Forms
             // labelTitle
             // 
             this.labelTitle.AutoSize = true;
-            this.labelTitle.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold);
+            this.labelTitle.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
+            this.labelTitle.ForeColor = System.Drawing.Color.FromArgb(25, 118, 210); // plava boja
+            this.labelTitle.Text = "✨ Kreiranje nove konfiguracije";
             this.labelTitle.Location = new System.Drawing.Point(20, 20);
             this.labelTitle.Name = "labelTitle";
             this.labelTitle.Size = new System.Drawing.Size(200, 20);
             this.labelTitle.TabIndex = 0;
-            this.labelTitle.Text = "Kreiranje nove konfiguracije";
             
             // 
             // labelAgencyName
@@ -161,22 +162,30 @@ namespace TuristickaAgencija.Forms
             // 
             // btnSave
             // 
+            this.btnSave.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSave.BackColor = System.Drawing.Color.FromArgb(25, 118, 210);
+            this.btnSave.ForeColor = System.Drawing.Color.White;
+            this.btnSave.FlatAppearance.BorderSize = 0;
+            this.btnSave.Text = "💾 Sačuvaj";
             this.btnSave.Location = new System.Drawing.Point(250, 220);
             this.btnSave.Name = "btnSave";
             this.btnSave.Size = new System.Drawing.Size(80, 30);
             this.btnSave.TabIndex = 11;
-            this.btnSave.Text = "Sačuvaj";
             this.btnSave.UseVisualStyleBackColor = true;
             this.btnSave.Click += new System.EventHandler(this.btnSave_Click);
             
             // 
             // btnCancel
             // 
+            this.btnCancel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnCancel.BackColor = System.Drawing.Color.LightGray;
+            this.btnCancel.ForeColor = System.Drawing.Color.Black;
+            this.btnCancel.FlatAppearance.BorderSize = 0;
+            this.btnCancel.Text = "✖ Otkaži";
             this.btnCancel.Location = new System.Drawing.Point(340, 220);
             this.btnCancel.Name = "btnCancel";
             this.btnCancel.Size = new System.Drawing.Size(80, 30);
             this.btnCancel.TabIndex = 12;
-            this.btnCancel.Text = "Otkaži";
             this.btnCancel.UseVisualStyleBackColor = true;
             this.btnCancel.Click += new System.EventHandler(this.btnCancel_Click);
             

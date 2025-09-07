@@ -6,9 +6,7 @@ using TuristickaAgencija.Patterns.Facade;
 
 namespace TuristickaAgencija.Forms
 {
-    /// <summary>
     /// Form za upravljanje paketima (radi preko ITravelAgencyFacade)
-    /// </summary>
     public partial class PackageForm : Form, INotificationObserver<Notification>
     {
         private readonly NotificationService _notificationService;
@@ -324,6 +322,8 @@ namespace TuristickaAgencija.Forms
             try
             {
                 using var destinationsForm = new DestinationsViewForm(_facade);
+                // Primeni trenutnu temu na novu formu
+                TuristickaAgencija.Patterns.Decorator.ThemeManager.Instance.ApplyCurrentTheme(destinationsForm);
                 destinationsForm.ShowDialog(this);
             }
             catch (Exception ex)

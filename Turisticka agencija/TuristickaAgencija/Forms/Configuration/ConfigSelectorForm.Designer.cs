@@ -41,11 +41,22 @@ namespace TuristickaAgencija.Forms
             this.groupBoxPreview.SuspendLayout();
             this.SuspendLayout();
             
+            // Form
+            this.BackColor = System.Drawing.Color.WhiteSmoke;
+            this.Font = new System.Drawing.Font("Segoe UI", 10F);
+            this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+
             // 
             // labelTitle
             // 
             this.labelTitle.AutoSize = true;
-            this.labelTitle.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.labelTitle.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold);
+            this.labelTitle.ForeColor = System.Drawing.Color.FromArgb(135, 206, 235); // sky blue
+            this.labelTitle.Dock = System.Windows.Forms.DockStyle.Top;
+            this.labelTitle.Padding = new Padding(0, 10, 0, 10);
+            this.labelTitle.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.labelTitle.Height = 50;
             this.labelTitle.Location = new System.Drawing.Point(20, 20);
             this.labelTitle.Name = "labelTitle";
             this.labelTitle.Size = new System.Drawing.Size(272, 20);
@@ -55,6 +66,8 @@ namespace TuristickaAgencija.Forms
             // 
             // labelInstructions
             // 
+            this.labelInstructions.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Regular);
+            this.labelInstructions.ForeColor = System.Drawing.Color.FromArgb(66, 66, 66);
             this.labelInstructions.AutoSize = true;
             this.labelInstructions.Location = new System.Drawing.Point(20, 50);
             this.labelInstructions.Name = "labelInstructions";
@@ -65,6 +78,8 @@ namespace TuristickaAgencija.Forms
             // 
             // radioButtonSQLite
             // 
+            this.radioButtonSQLite.Font = new System.Drawing.Font("Segoe UI", 10F);
+            radioButtonSQLite.ForeColor = radioButtonSQLite.Checked ? System.Drawing.Color.FromArgb(0, 120, 215) : System.Drawing.Color.FromArgb(33, 33, 33);
             this.radioButtonSQLite.AutoSize = true;
             this.radioButtonSQLite.Checked = true;
             this.radioButtonSQLite.Location = new System.Drawing.Point(40, 80);
@@ -79,6 +94,8 @@ namespace TuristickaAgencija.Forms
             // 
             // radioButtonMySQL
             // 
+            this.radioButtonMySQL.Font = new System.Drawing.Font("Segoe UI", 10F);
+            radioButtonMySQL.ForeColor = radioButtonMySQL.Checked ? System.Drawing.Color.FromArgb(0, 120, 215) : System.Drawing.Color.FromArgb(33, 33, 33);
             this.radioButtonMySQL.AutoSize = true;
             this.radioButtonMySQL.Location = new System.Drawing.Point(40, 110);
             this.radioButtonMySQL.Name = "radioButtonMySQL";
@@ -90,7 +107,16 @@ namespace TuristickaAgencija.Forms
             
             // 
             // groupBoxPreview
-            // 
+            //
+            this.groupBoxPreview.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.groupBoxPreview.ForeColor = System.Drawing.Color.FromArgb(33, 33, 33);
+            this.groupBoxPreview.BackColor = System.Drawing.Color.White;
+            //this.groupBoxPreview.Padding = new System.Windows.Forms.Padding(10);
+            this.groupBoxPreview.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            // this.groupBoxPreview.Paint += (s, e) => {
+            //     e.Graphics.DrawRectangle(new Pen(System.Drawing.Color.FromArgb(135, 206, 235), 2),
+            //         this.groupBoxPreview.DisplayRectangle);
+            // };
             this.groupBoxPreview.Controls.Add(this.labelDatabaseType);
             this.groupBoxPreview.Controls.Add(this.labelConnectionString);
             this.groupBoxPreview.Controls.Add(this.labelAgencyName);
@@ -105,6 +131,8 @@ namespace TuristickaAgencija.Forms
             // labelAgencyName
             // 
             this.labelAgencyName.AutoSize = true;
+            this.labelAgencyName.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.labelAgencyName.ForeColor = System.Drawing.Color.DimGray;
             this.labelAgencyName.Location = new System.Drawing.Point(10, 25);
             this.labelAgencyName.Name = "labelAgencyName";
             this.labelAgencyName.Size = new System.Drawing.Size(120, 13);
@@ -124,6 +152,8 @@ namespace TuristickaAgencija.Forms
             // 
             // labelDatabaseType
             // 
+            this.labelDatabaseType.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.labelDatabaseType.ForeColor = System.Drawing.Color.DimGray;
             this.labelDatabaseType.AutoSize = true;
             this.labelDatabaseType.Location = new System.Drawing.Point(10, 75);
             this.labelDatabaseType.Name = "labelDatabaseType";
@@ -134,6 +164,12 @@ namespace TuristickaAgencija.Forms
             // 
             // btnSelect
             // 
+            this.btnSelect.BackColor = System.Drawing.Color.FromArgb(135, 206, 235);
+            this.btnSelect.ForeColor = System.Drawing.Color.White;
+            this.btnSelect.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSelect.FlatAppearance.BorderSize = 0;
+            this.btnSelect.FlatAppearance.MouseOverBackColor = System.Drawing.Color.FromArgb(100, 181, 246); // svetlija plava
+            this.btnSelect.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnSelect.Location = new System.Drawing.Point(350, 300);
             this.btnSelect.Name = "btnSelect";
             this.btnSelect.Size = new System.Drawing.Size(100, 30);
@@ -145,6 +181,12 @@ namespace TuristickaAgencija.Forms
             // 
             // btnCancel
             // 
+            this.btnCancel.BackColor = System.Drawing.Color.Gainsboro;
+            this.btnCancel.ForeColor = System.Drawing.Color.Black;
+            this.btnCancel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnCancel.FlatAppearance.BorderSize = 0;
+            this.btnCancel.FlatAppearance.MouseOverBackColor = System.Drawing.Color.Silver;
+            this.btnCancel.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnCancel.Location = new System.Drawing.Point(460, 300);
             this.btnCancel.Name = "btnCancel";
             this.btnCancel.Size = new System.Drawing.Size(100, 30);

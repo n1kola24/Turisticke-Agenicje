@@ -111,8 +111,9 @@ namespace TuristickaAgencija.Forms
             var package = _packages.FirstOrDefault(p => p.Id == Reservation.PackageId);
             if (package != null) cmbPackage.SelectedItem = package;
 
-            dtpDatumRezervacije.Value = Reservation.DatumRezervacije;
-            dtpDatumPutovanja.Value = Reservation.DatumPutovanja;
+            // Proveri da li su datumi validni pre postavljanja u DateTimePicker
+            dtpDatumRezervacije.Value = Reservation.DatumRezervacije == DateTime.MinValue ? DateTime.Now : Reservation.DatumRezervacije;
+            dtpDatumPutovanja.Value = Reservation.DatumPutovanja == DateTime.MinValue ? DateTime.Now.AddDays(7) : Reservation.DatumPutovanja;
             nudBrojPutnika.Value = Math.Max(1, Reservation.BrojPutnika);
             nudUkupnaCena.Value = Reservation.UkupnaCena;
             cmbStatus.SelectedItem = Reservation.Status;

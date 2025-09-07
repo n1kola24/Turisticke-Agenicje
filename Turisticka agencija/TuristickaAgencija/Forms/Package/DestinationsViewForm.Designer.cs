@@ -56,48 +56,55 @@ namespace TuristickaAgencija.Forms
             this.dataGridViewDestinations.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             this.dataGridViewDestinations.Size = new System.Drawing.Size(784, 486);
             this.dataGridViewDestinations.TabIndex = 0;
+            this.dataGridViewDestinations.BackgroundColor = System.Drawing.Color.WhiteSmoke;
+            this.dataGridViewDestinations.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.dataGridViewDestinations.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.LightSteelBlue;
+            this.dataGridViewDestinations.EnableHeadersVisualStyles = false;
+            this.dataGridViewDestinations.Font = new System.Drawing.Font("Segoe UI", 9F);
             
             // 
             // btnAddDestination
             // 
-            this.btnAddDestination.Location = new System.Drawing.Point(12, 12);
+            this.btnAddDestination.Location = new System.Drawing.Point(15, 12);
             this.btnAddDestination.Name = "btnAddDestination";
-            this.btnAddDestination.Size = new System.Drawing.Size(120, 30);
+            this.btnAddDestination.Size = new System.Drawing.Size(120, 35);
             this.btnAddDestination.TabIndex = 1;
-            this.btnAddDestination.Text = "Dodaj destinaciju";
-            this.btnAddDestination.UseVisualStyleBackColor = true;
+            this.btnAddDestination.Text = "➕ Dodaj destinaciju";
+            this.btnAddDestination.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnAddDestination.Click += new System.EventHandler(this.btnAddDestination_Click);
             
             // 
             // btnEditDestination
             // 
-            this.btnEditDestination.Location = new System.Drawing.Point(138, 12);
+            this.btnEditDestination.Location = new System.Drawing.Point(145, 12);
             this.btnEditDestination.Name = "btnEditDestination";
-            this.btnEditDestination.Size = new System.Drawing.Size(120, 30);
+            this.btnEditDestination.Size = new System.Drawing.Size(120, 35);
             this.btnEditDestination.TabIndex = 2;
-            this.btnEditDestination.Text = "Izmeni destinaciju";
-            this.btnEditDestination.UseVisualStyleBackColor = true;
+            this.btnEditDestination.Text = "✏️ Izmeni destinaciju";
+            this.btnEditDestination.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnEditDestination.Click += new System.EventHandler(this.btnEditDestination_Click);
             
             // 
             // btnDeleteDestination
             // 
-            this.btnDeleteDestination.Location = new System.Drawing.Point(264, 12);
+            this.btnDeleteDestination.Location = new System.Drawing.Point(275, 12);
             this.btnDeleteDestination.Name = "btnDeleteDestination";
-            this.btnDeleteDestination.Size = new System.Drawing.Size(120, 30);
+            this.btnDeleteDestination.Size = new System.Drawing.Size(120, 35);
             this.btnDeleteDestination.TabIndex = 3;
-            this.btnDeleteDestination.Text = "Obriši destinaciju";
-            this.btnDeleteDestination.UseVisualStyleBackColor = true;
+            this.btnDeleteDestination.Text = "🗑️ Obriši destinaciju";
+            this.btnDeleteDestination.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnDeleteDestination.Click += new System.EventHandler(this.btnDeleteDestination_Click);
             
             // 
             // txtSearch
             // 
             this.txtSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.txtSearch.Location = new System.Drawing.Point(632, 17);
+            this.txtSearch.Location = new System.Drawing.Point(620, 17);
             this.txtSearch.Name = "txtSearch";
-            this.txtSearch.Size = new System.Drawing.Size(140, 20);
+            this.txtSearch.Size = new System.Drawing.Size(150, 25);
             this.txtSearch.TabIndex = 4;
+            this.txtSearch.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.txtSearch.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.txtSearch.TextChanged += new System.EventHandler(this.txtSearch_TextChanged);
             
             // 
@@ -105,11 +112,13 @@ namespace TuristickaAgencija.Forms
             // 
             this.labelSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.labelSearch.AutoSize = true;
-            this.labelSearch.Location = new System.Drawing.Point(580, 20);
+            this.labelSearch.Location = new System.Drawing.Point(560, 20);
             this.labelSearch.Name = "labelSearch";
-            this.labelSearch.Size = new System.Drawing.Size(46, 13);
+            this.labelSearch.Size = new System.Drawing.Size(54, 15);
             this.labelSearch.TabIndex = 5;
-            this.labelSearch.Text = "Pretraga:";
+            this.labelSearch.Text = "🔍 Pretraga:";
+            this.labelSearch.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.labelSearch.ForeColor = System.Drawing.Color.FromArgb(52, 73, 94);
             
             // 
             // panel1
@@ -122,8 +131,10 @@ namespace TuristickaAgencija.Forms
             this.panel1.Dock = System.Windows.Forms.DockStyle.Top;
             this.panel1.Location = new System.Drawing.Point(0, 0);
             this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(784, 54);
+            this.panel1.Size = new System.Drawing.Size(784, 60);
             this.panel1.TabIndex = 6;
+            this.panel1.BackColor = System.Drawing.Color.FromArgb(240, 248, 255);
+            this.panel1.Padding = new System.Windows.Forms.Padding(10);
             
             // 
             // panel2

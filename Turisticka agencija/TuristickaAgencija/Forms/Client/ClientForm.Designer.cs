@@ -2,15 +2,19 @@ namespace TuristickaAgencija.Forms
 {
     partial class ClientForm
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+        private System.Windows.Forms.Panel panelHeader;
+        private System.Windows.Forms.Label lblTitle;
+        private System.Windows.Forms.TextBox txtSearch;
+        private System.Windows.Forms.Label labelSearch;
+        private System.Windows.Forms.DataGridView dgvClients;
+        private System.Windows.Forms.Button btnAddClient;
+        private System.Windows.Forms.Button btnEditClient;
+        private System.Windows.Forms.Button btnDeleteClient;
+        private System.Windows.Forms.StatusStrip statusStrip;
+        private System.Windows.Forms.ToolStripStatusLabel statusLabel;
+
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -20,147 +24,125 @@ namespace TuristickaAgencija.Forms
             base.Dispose(disposing);
         }
 
-        #region Windows Form Designer generated code
-
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
-            this.dataGridViewClients = new System.Windows.Forms.DataGridView();
+            this.panelHeader = new System.Windows.Forms.Panel();
+            this.lblTitle = new System.Windows.Forms.Label();
+            this.txtSearch = new System.Windows.Forms.TextBox();
+            this.labelSearch = new System.Windows.Forms.Label();
+            this.dgvClients = new System.Windows.Forms.DataGridView();
             this.btnAddClient = new System.Windows.Forms.Button();
             this.btnEditClient = new System.Windows.Forms.Button();
             this.btnDeleteClient = new System.Windows.Forms.Button();
-            this.txtSearch = new System.Windows.Forms.TextBox();
-            this.labelSearch = new System.Windows.Forms.Label();
-            this.panel1 = new System.Windows.Forms.Panel();
-            this.panel2 = new System.Windows.Forms.Panel();
-            ((System.ComponentModel.ISupportInitialize)(this.dataGridViewClients)).BeginInit();
-            this.panel1.SuspendLayout();
-            this.panel2.SuspendLayout();
+            this.statusStrip = new System.Windows.Forms.StatusStrip();
+            this.statusLabel = new System.Windows.Forms.ToolStripStatusLabel();
+            this.panelHeader.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvClients)).BeginInit();
+            this.statusStrip.SuspendLayout();
             this.SuspendLayout();
-            
             // 
-            // dataGridViewClients
+            // panelHeader
             // 
-            this.dataGridViewClients.AllowUserToAddRows = false;
-            this.dataGridViewClients.AllowUserToDeleteRows = false;
-            this.dataGridViewClients.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
-            this.dataGridViewClients.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            this.dataGridViewClients.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.dataGridViewClients.Location = new System.Drawing.Point(0, 0);
-            this.dataGridViewClients.MultiSelect = false;
-            this.dataGridViewClients.Name = "dataGridViewClients";
-            this.dataGridViewClients.ReadOnly = true;
-            this.dataGridViewClients.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dataGridViewClients.Size = new System.Drawing.Size(884, 459);
-            this.dataGridViewClients.TabIndex = 0;
-            
+            this.panelHeader.BackColor = System.Drawing.Color.FromArgb(45, 95, 150);
+            this.panelHeader.Controls.Add(this.lblTitle);
+            this.panelHeader.Dock = System.Windows.Forms.DockStyle.Top;
+            this.panelHeader.Height = 60;
+            this.panelHeader.TabIndex = 0;
+            // 
+            // lblTitle
+            // 
+            this.lblTitle.Text = "📋 Lista klijenata";
+            this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
+            this.lblTitle.ForeColor = System.Drawing.Color.White;
+            this.lblTitle.Location = new System.Drawing.Point(15, 15);
+            this.lblTitle.AutoSize = true;
             // 
             // btnAddClient
             // 
-            this.btnAddClient.Location = new System.Drawing.Point(12, 12);
-            this.btnAddClient.Name = "btnAddClient";
-            this.btnAddClient.Size = new System.Drawing.Size(100, 30);
-            this.btnAddClient.TabIndex = 1;
-            this.btnAddClient.Text = "Dodaj klijenta";
-            this.btnAddClient.UseVisualStyleBackColor = true;
+            this.btnAddClient.Text = "➕ Dodaj";
+            this.btnAddClient.Location = new System.Drawing.Point(15, 75);
+            this.btnAddClient.Size = new System.Drawing.Size(100, 35);
+            this.btnAddClient.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnAddClient.Click += new System.EventHandler(this.btnAddClient_Click);
-            
             // 
             // btnEditClient
             // 
-            this.btnEditClient.Location = new System.Drawing.Point(118, 12);
-            this.btnEditClient.Name = "btnEditClient";
-            this.btnEditClient.Size = new System.Drawing.Size(100, 30);
-            this.btnEditClient.TabIndex = 2;
-            this.btnEditClient.Text = "Izmeni klijenta";
-            this.btnEditClient.UseVisualStyleBackColor = true;
+            this.btnEditClient.Text = "✏️ Izmeni";
+            this.btnEditClient.Location = new System.Drawing.Point(125, 75);
+            this.btnEditClient.Size = new System.Drawing.Size(100, 35);
+            this.btnEditClient.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnEditClient.Click += new System.EventHandler(this.btnEditClient_Click);
-            
             // 
             // btnDeleteClient
             // 
-            this.btnDeleteClient.Location = new System.Drawing.Point(224, 12);
-            this.btnDeleteClient.Name = "btnDeleteClient";
-            this.btnDeleteClient.Size = new System.Drawing.Size(100, 30);
-            this.btnDeleteClient.TabIndex = 3;
-            this.btnDeleteClient.Text = "Obriši klijenta";
-            this.btnDeleteClient.UseVisualStyleBackColor = true;
+            this.btnDeleteClient.Text = "🗑️ Obriši";
+            this.btnDeleteClient.Location = new System.Drawing.Point(235, 75);
+            this.btnDeleteClient.Size = new System.Drawing.Size(100, 35);
+            this.btnDeleteClient.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnDeleteClient.Click += new System.EventHandler(this.btnDeleteClient_Click);
-            
-            // 
-            // txtSearch
-            // 
-            this.txtSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.txtSearch.Location = new System.Drawing.Point(732, 17);
-            this.txtSearch.Name = "txtSearch";
-            this.txtSearch.Size = new System.Drawing.Size(140, 20);
-            this.txtSearch.TabIndex = 4;
-            this.txtSearch.TextChanged += new System.EventHandler(this.txtSearch_TextChanged);
-            
             // 
             // labelSearch
             // 
-            this.labelSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.labelSearch.Text = "🔍 Pretraga:";
+            this.labelSearch.Location = new System.Drawing.Point(400, 80);
             this.labelSearch.AutoSize = true;
-            this.labelSearch.Location = new System.Drawing.Point(680, 20);
-            this.labelSearch.Name = "labelSearch";
-            this.labelSearch.Size = new System.Drawing.Size(46, 13);
-            this.labelSearch.TabIndex = 5;
-            this.labelSearch.Text = "Pretraga:";
-            
+            this.labelSearch.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.labelSearch.ForeColor = System.Drawing.Color.FromArgb(52, 73, 94);
             // 
-            // panel1
+            // txtSearch
             // 
-            this.panel1.Controls.Add(this.btnAddClient);
-            this.panel1.Controls.Add(this.btnEditClient);
-            this.panel1.Controls.Add(this.btnDeleteClient);
-            this.panel1.Controls.Add(this.txtSearch);
-            this.panel1.Controls.Add(this.labelSearch);
-            this.panel1.Dock = System.Windows.Forms.DockStyle.Top;
-            this.panel1.Location = new System.Drawing.Point(0, 0);
-            this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(884, 54);
-            this.panel1.TabIndex = 6;
-            
+            this.txtSearch.Location = new System.Drawing.Point(480, 77);
+            this.txtSearch.Size = new System.Drawing.Size(250, 25);
+            this.txtSearch.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.txtSearch.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.txtSearch.TextChanged += new System.EventHandler(this.txtSearch_TextChanged);
             // 
-            // panel2
+            // dgvClients
             // 
-            this.panel2.Controls.Add(this.dataGridViewClients);
-            this.panel2.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.panel2.Location = new System.Drawing.Point(0, 54);
-            this.panel2.Name = "panel2";
-            this.panel2.Size = new System.Drawing.Size(884, 459);
-            this.panel2.TabIndex = 7;
-            
+            this.dgvClients.Location = new System.Drawing.Point(15, 120);
+            this.dgvClients.Size = new System.Drawing.Size(1000, 250);
+            this.dgvClients.AllowUserToAddRows = false;
+            this.dgvClients.AllowUserToDeleteRows = false;
+            this.dgvClients.ReadOnly = true;
+            this.dgvClients.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
+            this.dgvClients.MultiSelect = false;
+            this.dgvClients.BackgroundColor = System.Drawing.Color.WhiteSmoke;
+            this.dgvClients.BorderStyle = System.Windows.Forms.BorderStyle.None;
+            this.dgvClients.ColumnHeadersDefaultCellStyle.BackColor = System.Drawing.Color.LightSteelBlue;
+            this.dgvClients.EnableHeadersVisualStyles = false;
+            this.dgvClients.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
+            this.dgvClients.Font = new System.Drawing.Font("Segoe UI", 9F);
+            // 
+            // statusStrip
+            // 
+            this.statusStrip.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.statusLabel});
+            this.statusStrip.Location = new System.Drawing.Point(0, 420);
+            this.statusStrip.Size = new System.Drawing.Size(1040, 22);
+            // 
+            // statusLabel
+            // 
+            this.statusLabel.Text = "Spremno";
             // 
             // ClientForm
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(884, 513);
-            this.Controls.Add(this.panel2);
-            this.Controls.Add(this.panel1);
-            this.Name = "ClientForm";
+            this.ClientSize = new System.Drawing.Size(1040, 450);
+            this.Controls.Add(this.panelHeader);
+            this.Controls.Add(this.labelSearch);
+            this.Controls.Add(this.txtSearch);
+            this.Controls.Add(this.dgvClients);
+            this.Controls.Add(this.btnAddClient);
+            this.Controls.Add(this.btnEditClient);
+            this.Controls.Add(this.btnDeleteClient);
+            this.Controls.Add(this.statusStrip);
             this.Text = "Klijenti";
-            ((System.ComponentModel.ISupportInitialize)(this.dataGridViewClients)).EndInit();
-            this.panel1.ResumeLayout(false);
-            this.panel1.PerformLayout();
-            this.panel2.ResumeLayout(false);
+            this.panelHeader.ResumeLayout(false);
+            this.panelHeader.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.dgvClients)).EndInit();
+            this.statusStrip.ResumeLayout(false);
+            this.statusStrip.PerformLayout();
             this.ResumeLayout(false);
+            this.PerformLayout();
         }
-
-        #endregion
-
-        private System.Windows.Forms.DataGridView dataGridViewClients;
-        private System.Windows.Forms.Button btnAddClient;
-        private System.Windows.Forms.Button btnEditClient;
-        private System.Windows.Forms.Button btnDeleteClient;
-        private System.Windows.Forms.TextBox txtSearch;
-        private System.Windows.Forms.Label labelSearch;
-        private System.Windows.Forms.Panel panel1;
-        private System.Windows.Forms.Panel panel2;
     }
 }

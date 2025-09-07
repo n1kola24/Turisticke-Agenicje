@@ -2,14 +2,8 @@
 {
     partial class MainForm
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        ///  Clean up any resources being used.
-        /// </summary>
         /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
@@ -22,16 +16,8 @@
 
         #region Windows Form Designer generated code
 
-        /// <summary>
-        ///  Required method for Designer support - do not modify
-        ///  the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
-            this.menuStrip1 = new System.Windows.Forms.MenuStrip();
-            this.klijentiToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.paketiToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.rezervacijeToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.statusStrip1 = new System.Windows.Forms.StatusStrip();
             this.toolStripStatusLabel1 = new System.Windows.Forms.ToolStripStatusLabel();
             this.tabControl1 = new System.Windows.Forms.TabControl();
@@ -39,40 +25,27 @@
             this.tabPagePackages = new System.Windows.Forms.TabPage();
             this.tabPageReservations = new System.Windows.Forms.TabPage();
             this.tabPageBackup = new System.Windows.Forms.TabPage();
-            this.menuStrip1.SuspendLayout();
+            this.panelHeader = new System.Windows.Forms.Panel();
+            this.lblTitle = new System.Windows.Forms.Label();
             this.statusStrip1.SuspendLayout();
             this.tabControl1.SuspendLayout();
+            this.panelHeader.SuspendLayout();
             this.SuspendLayout();
             // 
-            // menuStrip1
+            // panelHeader
             // 
-            this.menuStrip1.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.klijentiToolStripMenuItem,
-            this.paketiToolStripMenuItem,
-            this.rezervacijeToolStripMenuItem});
-            this.menuStrip1.Location = new System.Drawing.Point(0, 0);
-            this.menuStrip1.Name = "menuStrip1";
-            this.menuStrip1.Size = new System.Drawing.Size(1200, 24);
-            this.menuStrip1.TabIndex = 0;
-            this.menuStrip1.Text = "menuStrip1";
+            this.panelHeader.BackColor = System.Drawing.Color.FromArgb(52, 152, 219);
+            this.panelHeader.Dock = System.Windows.Forms.DockStyle.Top;
+            this.panelHeader.Height = 60;
+            this.panelHeader.Controls.Add(this.lblTitle);
             // 
-            // klijentiToolStripMenuItem
+            // lblTitle
             // 
-            this.klijentiToolStripMenuItem.Name = "klijentiToolStripMenuItem";
-            this.klijentiToolStripMenuItem.Size = new System.Drawing.Size(56, 20);
-            this.klijentiToolStripMenuItem.Text = "Klijenti";
-            // 
-            // paketiToolStripMenuItem
-            // 
-            this.paketiToolStripMenuItem.Name = "paketiToolStripMenuItem";
-            this.paketiToolStripMenuItem.Size = new System.Drawing.Size(52, 20);
-            this.paketiToolStripMenuItem.Text = "Paketi";
-            // 
-            // rezervacijeToolStripMenuItem
-            // 
-            this.rezervacijeToolStripMenuItem.Name = "rezervacijeToolStripMenuItem";
-            this.rezervacijeToolStripMenuItem.Size = new System.Drawing.Size(75, 20);
-            this.rezervacijeToolStripMenuItem.Text = "Rezervacije";
+            this.lblTitle.Text = "🏖️ Turistička Agencija";
+            this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
+            this.lblTitle.ForeColor = System.Drawing.Color.White;
+            this.lblTitle.AutoSize = true;
+            this.lblTitle.Location = new System.Drawing.Point(15, 15);
             // 
             // statusStrip1
             // 
@@ -80,15 +53,13 @@
             this.toolStripStatusLabel1});
             this.statusStrip1.Location = new System.Drawing.Point(0, 675);
             this.statusStrip1.Name = "statusStrip1";
-            this.statusStrip1.Size = new System.Drawing.Size(1200, 22);
-            this.statusStrip1.TabIndex = 1;
-            this.statusStrip1.Text = "statusStrip1";
+            this.statusStrip1.Size = new System.Drawing.Size(1200, 26);
+            this.statusStrip1.BackColor = System.Drawing.Color.FromArgb(52, 73, 94);
+            this.toolStripStatusLabel1.ForeColor = System.Drawing.Color.White;
             // 
             // toolStripStatusLabel1
             // 
-            this.toolStripStatusLabel1.Name = "toolStripStatusLabel1";
-            this.toolStripStatusLabel1.Size = new System.Drawing.Size(56, 17);
-            this.toolStripStatusLabel1.Text = "Spreman";
+            this.toolStripStatusLabel1.Text = "✅ Spreman";
             // 
             // tabControl1
             // 
@@ -97,70 +68,47 @@
             this.tabControl1.Controls.Add(this.tabPageReservations);
             this.tabControl1.Controls.Add(this.tabPageBackup);
             this.tabControl1.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tabControl1.Location = new System.Drawing.Point(0, 24);
-            this.tabControl1.Name = "tabControl1";
-            this.tabControl1.SelectedIndex = 0;
-            this.tabControl1.Size = new System.Drawing.Size(1200, 651);
-            this.tabControl1.TabIndex = 2;
+            this.tabControl1.Location = new System.Drawing.Point(0, 60);
+            this.tabControl1.Size = new System.Drawing.Size(1200, 615);
+            this.tabControl1.Appearance = System.Windows.Forms.TabAppearance.Normal;
+            this.tabControl1.Font = new System.Drawing.Font("Segoe UI", 10F);
             // 
             // tabPageClients
             // 
-            this.tabPageClients.Location = new System.Drawing.Point(4, 22);
-            this.tabPageClients.Name = "tabPageClients";
-            this.tabPageClients.Padding = new System.Windows.Forms.Padding(3);
-            this.tabPageClients.Size = new System.Drawing.Size(1192, 625);
-            this.tabPageClients.TabIndex = 0;
-            this.tabPageClients.Text = "Klijenti";
-            this.tabPageClients.UseVisualStyleBackColor = true;
+            this.tabPageClients.Text = "👥 Klijenti";
+            this.tabPageClients.BackColor = System.Drawing.Color.White;
             // 
             // tabPagePackages
             // 
-            this.tabPagePackages.Location = new System.Drawing.Point(4, 22);
-            this.tabPagePackages.Name = "tabPagePackages";
-            this.tabPagePackages.Padding = new System.Windows.Forms.Padding(3);
-            this.tabPagePackages.Size = new System.Drawing.Size(1192, 625);
-            this.tabPagePackages.TabIndex = 1;
-            this.tabPagePackages.Text = "Paketi";
-            this.tabPagePackages.UseVisualStyleBackColor = true;
+            this.tabPagePackages.Text = "✈️ Paketi";
+            this.tabPagePackages.BackColor = System.Drawing.Color.White;
             // 
             // tabPageReservations
             // 
-            this.tabPageReservations.Location = new System.Drawing.Point(4, 22);
-            this.tabPageReservations.Name = "tabPageReservations";
-            this.tabPageReservations.Size = new System.Drawing.Size(1192, 625);
-            this.tabPageReservations.TabIndex = 2;
-            this.tabPageReservations.Text = "Rezervacije";
-            this.tabPageReservations.UseVisualStyleBackColor = true;
+            this.tabPageReservations.Text = "📋 Rezervacije";
+            this.tabPageReservations.BackColor = System.Drawing.Color.White;
             // 
             // tabPageBackup
             // 
-            this.tabPageBackup.Location = new System.Drawing.Point(4, 22);
-            this.tabPageBackup.Name = "tabPageBackup";
-            this.tabPageBackup.Padding = new System.Windows.Forms.Padding(3);
-            this.tabPageBackup.Size = new System.Drawing.Size(1192, 625);
-            this.tabPageBackup.TabIndex = 3;
-            this.tabPageBackup.Text = "Backup";
-            this.tabPageBackup.UseVisualStyleBackColor = true;
+            this.tabPageBackup.Text = "💾 Backup";
+            this.tabPageBackup.BackColor = System.Drawing.Color.White;
             // 
             // MainForm
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1200, 697);
+            this.ClientSize = new System.Drawing.Size(1200, 701);
             this.Controls.Add(this.tabControl1);
+            this.Controls.Add(this.panelHeader);
             this.Controls.Add(this.statusStrip1);
-            // this.Controls.Add(this.menuStrip1); // Ako želiš meni, odkomentariši
-            this.MainMenuStrip = this.menuStrip1;
             this.Name = "MainForm";
-            this.Text = "Turistička Agencija";
-            this.menuStrip1.ResumeLayout(false);
-            this.menuStrip1.PerformLayout();
+            this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
+            this.Text = "🏖️ Turistička Agencija";
             this.statusStrip1.ResumeLayout(false);
             this.statusStrip1.PerformLayout();
             this.tabControl1.ResumeLayout(false);
+            this.panelHeader.ResumeLayout(false);
+            this.panelHeader.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
-
         }
 
         #endregion
@@ -178,6 +126,8 @@
         private System.Windows.Forms.TabPage tabPagePackages;
         private System.Windows.Forms.TabPage tabPageReservations;
         private System.Windows.Forms.TabPage tabPageBackup;
+        private System.Windows.Forms.Panel panelHeader;
+        private System.Windows.Forms.Label lblTitle;
 
         #endregion
     }

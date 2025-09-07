@@ -330,9 +330,14 @@ namespace TuristickaAgencija.DataAccess
                 Napomene = row["Napomene"]?.ToString() ?? ""
             };
 
-            if (row["DatumRezervacije"] != null && DateTime.TryParse(row["DatumRezervacije"].ToString(), out var datum))
+            if (row["DatumRezervacije"] != null && DateTime.TryParse(row["DatumRezervacije"].ToString(), out var datumRez))
             {
-                reservation.DatumRezervacije = datum;
+                reservation.DatumRezervacije = datumRez;
+            }
+
+            if (row["DatumPutovanja"] != null && DateTime.TryParse(row["DatumPutovanja"].ToString(), out var datumPut))
+            {
+                reservation.DatumPutovanja = datumPut;
             }
 
             // Dodaj informacije o klijentu i paketu za prikaz

@@ -63,7 +63,43 @@ namespace TuristickaAgencija.Patterns.Facade
             return await _clients.UpdateAsync(client);
         }
 
-        public Task<bool> DeleteClientAsync(int id) => _clients.DeleteAsync(id);
+        public async Task<bool> DeleteClientAsync(int id)
+        {
+            try
+            {
+                // Prvo proveri da li klijent ima rezervacije
+                var reservations = await _reservations.GetByClientIdAsync(id);
+                var activeReservations = reservations.Where(r => r.Status != "Otkazana" && r.Status != "Završena").ToList();
+                
+                if (activeReservations.Any())
+                {
+                    // Klijent ima aktivne rezervacije - ne može biti obrisan
+                    throw new InvalidOperationException(
+                        $"Klijent ne može biti obrisan jer ima {activeReservations.Count} aktivnih rezervacija. " +
+                        "Prvo otkažite ili izbrisite rezervacije.");
+                }
+                
+                // Može se obrisati - prvo obriši sve rezervacije (ako ih ima)
+                var allReservations = reservations.ToList();
+                foreach (var reservation in allReservations)
+                {
+                    await _reservations.DeleteAsync(reservation.Id);
+                }
+                
+                // Zatim obriši klijenta
+                return await _clients.DeleteAsync(id);
+            }
+            catch (InvalidOperationException)
+            {
+                // Re-throw business logic exceptions
+                throw;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error deleting client {id}: {ex.Message}");
+                return false;
+            }
+        }
 
         public async Task<bool> PassportExistsAsync(string passportNumber, int? excludeClientId = null)
         {

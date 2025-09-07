@@ -25,8 +25,7 @@ namespace TuristickaAgencija.Patterns.ObserverBackup
 
         public void Update(string eventName, object? payload = null)
         {
-            // Ako želiš inkrementalni backup po svakoj izmeni:
-            // if (eventName == "DataChanged") SafeBackup();
+            // ostavljeno
         }
 
         public void BackupNow()
@@ -42,7 +41,7 @@ namespace TuristickaAgencija.Patterns.ObserverBackup
 
         public void StartDaily(int hours = 24)
         {
-            SafeBackup(); // odmah jedan
+            SafeBackup();
 
             // <<< VAŽNO: eksplicitno System.Threading.Timer
             _timer = new System.Threading.Timer(_ => SafeBackup(),

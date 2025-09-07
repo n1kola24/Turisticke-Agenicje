@@ -56,23 +56,23 @@ namespace TuristickaAgencija.Forms
 
         private void RefreshClientList()
         {
-            dataGridViewClients.DataSource = null;
-            dataGridViewClients.DataSource = _clients;
+            dgvClients.DataSource = null;
+            dgvClients.DataSource = _clients;
 
-            if (dataGridViewClients.Columns.Count > 0)
+            if (dgvClients.Columns.Count > 0)
             {
-                dataGridViewClients.Columns["Id"].HeaderText = "ID";
-                dataGridViewClients.Columns["Ime"].HeaderText = "Ime";
-                dataGridViewClients.Columns["Prezime"].HeaderText = "Prezime";
-                dataGridViewClients.Columns["BrojPasosa"].HeaderText = "Broj pasoša";
-                dataGridViewClients.Columns["DatumRodjenja"].HeaderText = "Datum rođenja";
-                dataGridViewClients.Columns["Email"].HeaderText = "Email";
-                dataGridViewClients.Columns["BrojTelefona"].HeaderText = "Telefon";
+                dgvClients.Columns["Id"].HeaderText = "ID";
+                dgvClients.Columns["Ime"].HeaderText = "Ime";
+                dgvClients.Columns["Prezime"].HeaderText = "Prezime";
+                dgvClients.Columns["BrojPasosa"].HeaderText = "Broj pasoša";
+                dgvClients.Columns["DatumRodjenja"].HeaderText = "Datum rođenja";
+                dgvClients.Columns["Email"].HeaderText = "Email";
+                dgvClients.Columns["BrojTelefona"].HeaderText = "Telefon";
 
-                if (dataGridViewClients.Columns["Rezervacije"] != null)
-                    dataGridViewClients.Columns["Rezervacije"].Visible = false;
-                if (dataGridViewClients.Columns["DatumRegistracije"] != null)
-                    dataGridViewClients.Columns["DatumRegistracije"].Visible = false;
+                if (dgvClients.Columns["Rezervacije"] != null)
+                    dgvClients.Columns["Rezervacije"].Visible = false;
+                if (dgvClients.Columns["DatumRegistracije"] != null)
+                    dgvClients.Columns["DatumRegistracije"].Visible = false;
             }
         }
 
@@ -109,7 +109,7 @@ namespace TuristickaAgencija.Forms
 
         private async void btnEditClient_Click(object sender, EventArgs e)
         {
-            if (dataGridViewClients.CurrentRow?.DataBoundItem is Client selectedClient)
+            if (dgvClients.CurrentRow?.DataBoundItem is Client selectedClient)
             {
                 using (var editForm = new AddClientForm(_facade, selectedClient))
                 {
@@ -144,7 +144,7 @@ namespace TuristickaAgencija.Forms
 
         private async void btnDeleteClient_Click(object sender, EventArgs e)
         {
-            if (dataGridViewClients.CurrentRow?.DataBoundItem is Client selectedClient)
+            if (dgvClients.CurrentRow?.DataBoundItem is Client selectedClient)
             {
                 var result = MessageBox.Show(
                     $"Da li ste sigurni da želite da obrišete klijenta {selectedClient.Ime} {selectedClient.Prezime}?\n\nOva akcija je nepovratna!",
@@ -205,7 +205,7 @@ namespace TuristickaAgencija.Forms
                 if (searchText.Length >= 2)
                 {
                     var searchResults = await _facade.SearchClientsAsync(searchText);
-                    dataGridViewClients.DataSource = searchResults.ToList();
+                    dgvClients.DataSource = searchResults.ToList();
                     UpdateStatusMessage($"Pronađeno {searchResults.Count()} klijenata za pretragu '{searchText}'.");
                 }
                 else
@@ -217,7 +217,7 @@ namespace TuristickaAgencija.Forms
                         (c.Email ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase)
                     ).ToList();
 
-                    dataGridViewClients.DataSource = filtered;
+                    dgvClients.DataSource = filtered;
                 }
             }
             catch (Exception ex)

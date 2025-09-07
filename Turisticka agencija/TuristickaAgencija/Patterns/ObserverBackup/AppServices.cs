@@ -9,7 +9,6 @@ namespace TuristickaAgencija.Patterns.ObserverBackup
         {
             cfg ??= new BackupConfig();
             Backup = new BackupService(cfg, connectionString);
-            // Ako želiš da Backup sluša DataChanged notifikacije:
             DbSubject.Attach(Backup);
         }
     }

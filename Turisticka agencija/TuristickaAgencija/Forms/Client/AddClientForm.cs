@@ -5,9 +5,7 @@ using TuristickaAgencija.Patterns.Facade;
 
 namespace TuristickaAgencija.Forms
 {
-    /// <summary>
     /// Form za dodavanje/izmenu klijenta (radi preko ITravelAgencyFacade)
-    /// </summary>
     public partial class AddClientForm : Form
     {
         [Browsable(false)]
