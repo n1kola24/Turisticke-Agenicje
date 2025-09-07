@@ -74,17 +74,16 @@ namespace TuristickaAgencija.DataAccess
             try
             {
                 await CreateTableIfNotExistsAsync();
-                
+
                 var sql = $@"INSERT INTO {_tableName} 
                             (ClientId, PackageId, DatumRezervacije, DatumPutovanja, BrojPutnika, UkupnaCena, Status, Napomene) 
                             VALUES ({GetParameterPrefix()}clientId, {GetParameterPrefix()}packageId, 
                                     {GetParameterPrefix()}datum, {GetParameterPrefix()}datumPutovanja, 
                                     {GetParameterPrefix()}putnici, {GetParameterPrefix()}cena, 
                                     {GetParameterPrefix()}status, {GetParameterPrefix()}napomene)";
+
                 if (reservation.DatumPutovanja == default)
-                {
                     throw new ArgumentException("DatumPutovanja must be set before adding a reservation.");
-                }
 
                 var parameters = new Dictionary<string, object>
                 {
@@ -98,18 +97,9 @@ namespace TuristickaAgencija.DataAccess
                     { "napomene", reservation.Napomene ?? "" }
                 };
 
-                await ExecuteNonQueryAsync(sql, parameters);
-
-                // Dobij ID nove rezervacije
-                var lastIdSql = _dbConnection.DatabaseType == DatabaseType.SQLite 
-                    ? "SELECT last_insert_rowid()" 
-                    : "SELECT LAST_INSERT_ID()";
-                
-                var idResults = await ExecuteQueryAsync(lastIdSql);
-                if (idResults.Any())
-                {
-                    reservation.Id = Convert.ToInt32(idResults.First().Values.First());
-                }
+                // Execute insert and read new ID on the SAME connection (critical for MySQL)
+                var newId = await ExecuteInsertAndGetIdAsync(sql, parameters);
+                reservation.Id = newId;
 
                 return reservation;
             }

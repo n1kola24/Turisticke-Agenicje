@@ -33,24 +33,12 @@ namespace TuristickaAgencija.DataAccess
             Debug.WriteLine("🔍 Entering GetConnectionAsync...");
             try
             {
-                if (_connection == null)
-                {
-                    Debug.WriteLine("➡️ Creating new MySqlConnection instance.");
-                    _connection = new MySqlConnection(ConnectionString);
-                }
-
-                if (_connection.State == ConnectionState.Closed)
-                {
-                    Debug.WriteLine("➡️ Connection state is closed. Attempting to open connection...");
-                    await _connection.OpenAsync();
-                    Debug.WriteLine("✅ Connection opened successfully.");
-                }
-                else
-                {
-                    Debug.WriteLine($"ℹ️ Connection state is {_connection.State}. No need to open.");
-                }
-
-                return _connection;
+                // Always create a new connection; it will be disposed by the repository (using var ...)
+                var connection = new MySqlConnection(ConnectionString);
+                Debug.WriteLine("➡️ Creating new MySqlConnection instance.");
+                await connection.OpenAsync();
+                Debug.WriteLine("✅ Connection opened successfully.");
+                return connection;
             }
             catch (MySqlException ex)
             {

@@ -44,12 +44,9 @@ namespace TuristickaAgencija.Forms
             this.nudBrojDana = new System.Windows.Forms.NumericUpDown();
             this.btnSave = new System.Windows.Forms.Button();
             this.btnCancel = new System.Windows.Forms.Button();
-            this.btnUndo = new System.Windows.Forms.Button();
-            this.btnRedo = new System.Windows.Forms.Button();
             ((System.ComponentModel.ISupportInitialize)(this.nudCena)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudBrojDana)).BeginInit();
             this.SuspendLayout();
-            
             // 
             // labelNaziv
             // 
@@ -59,7 +56,6 @@ namespace TuristickaAgencija.Forms
             this.labelNaziv.Size = new System.Drawing.Size(67, 13);
             this.labelNaziv.TabIndex = 0;
             this.labelNaziv.Text = "Naziv paketa:";
-            
             // 
             // txtNaziv
             // 
@@ -67,7 +63,6 @@ namespace TuristickaAgencija.Forms
             this.txtNaziv.Name = "txtNaziv";
             this.txtNaziv.Size = new System.Drawing.Size(300, 20);
             this.txtNaziv.TabIndex = 1;
-            
             // 
             // labelCena
             // 
@@ -77,7 +72,6 @@ namespace TuristickaAgencija.Forms
             this.labelCena.Size = new System.Drawing.Size(62, 13);
             this.labelCena.TabIndex = 2;
             this.labelCena.Text = "Cena (RSD):";
-            
             // 
             // nudCena
             // 
@@ -92,7 +86,6 @@ namespace TuristickaAgencija.Forms
             this.nudCena.Size = new System.Drawing.Size(120, 20);
             this.nudCena.TabIndex = 3;
             this.nudCena.ThousandsSeparator = true;
-            
             // 
             // labelVrstaPaketa
             // 
@@ -102,7 +95,6 @@ namespace TuristickaAgencija.Forms
             this.labelVrstaPaketa.Size = new System.Drawing.Size(67, 13);
             this.labelVrstaPaketa.TabIndex = 4;
             this.labelVrstaPaketa.Text = "Vrsta paketa:";
-            
             // 
             // cmbVrstaPaketa
             // 
@@ -117,7 +109,6 @@ namespace TuristickaAgencija.Forms
             this.cmbVrstaPaketa.Name = "cmbVrstaPaketa";
             this.cmbVrstaPaketa.Size = new System.Drawing.Size(150, 21);
             this.cmbVrstaPaketa.TabIndex = 5;
-            
             // 
             // labelOpis
             // 
@@ -127,7 +118,6 @@ namespace TuristickaAgencija.Forms
             this.labelOpis.Size = new System.Drawing.Size(31, 13);
             this.labelOpis.TabIndex = 6;
             this.labelOpis.Text = "Opis:";
-            
             // 
             // txtOpis
             // 
@@ -137,7 +127,6 @@ namespace TuristickaAgencija.Forms
             this.txtOpis.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
             this.txtOpis.Size = new System.Drawing.Size(300, 80);
             this.txtOpis.TabIndex = 7;
-            
             // 
             // labelDestinacija
             // 
@@ -147,7 +136,6 @@ namespace TuristickaAgencija.Forms
             this.labelDestinacija.Size = new System.Drawing.Size(62, 13);
             this.labelDestinacija.TabIndex = 8;
             this.labelDestinacija.Text = "Destinacija:";
-            
             // 
             // txtDestinacija
             // 
@@ -155,7 +143,6 @@ namespace TuristickaAgencija.Forms
             this.txtDestinacija.Name = "txtDestinacija";
             this.txtDestinacija.Size = new System.Drawing.Size(200, 20);
             this.txtDestinacija.TabIndex = 9;
-            
             // 
             // labelTipPrevoza
             // 
@@ -165,7 +152,6 @@ namespace TuristickaAgencija.Forms
             this.labelTipPrevoza.Size = new System.Drawing.Size(67, 13);
             this.labelTipPrevoza.TabIndex = 10;
             this.labelTipPrevoza.Text = "Tip prevoza:";
-            
             // 
             // cmbTipPrevoza
             // 
@@ -181,7 +167,6 @@ namespace TuristickaAgencija.Forms
             this.cmbTipPrevoza.Name = "cmbTipPrevoza";
             this.cmbTipPrevoza.Size = new System.Drawing.Size(150, 21);
             this.cmbTipPrevoza.TabIndex = 11;
-            
             // 
             // labelBrojDana
             // 
@@ -191,7 +176,6 @@ namespace TuristickaAgencija.Forms
             this.labelBrojDana.Size = new System.Drawing.Size(57, 13);
             this.labelBrojDana.TabIndex = 12;
             this.labelBrojDana.Text = "Broj dana:";
-            
             // 
             // nudBrojDana
             // 
@@ -214,7 +198,6 @@ namespace TuristickaAgencija.Forms
             0,
             0,
             0});
-            
             // 
             // btnSave
             // 
@@ -225,7 +208,6 @@ namespace TuristickaAgencija.Forms
             this.btnSave.Text = "Sačuvaj";
             this.btnSave.UseVisualStyleBackColor = true;
             this.btnSave.Click += new System.EventHandler(this.btnSave_Click);
-            
             // 
             // btnCancel
             // 
@@ -236,29 +218,6 @@ namespace TuristickaAgencija.Forms
             this.btnCancel.Text = "Otkaži";
             this.btnCancel.UseVisualStyleBackColor = true;
             this.btnCancel.Click += new System.EventHandler(this.btnCancel_Click);
-            
-            // 
-            // btnUndo
-            // 
-            this.btnUndo.Location = new System.Drawing.Point(330, 12);
-            this.btnUndo.Name = "btnUndo";
-            this.btnUndo.Size = new System.Drawing.Size(100, 30);
-            this.btnUndo.TabIndex = 8;
-            this.btnUndo.Text = "Undo";
-            this.btnUndo.UseVisualStyleBackColor = true;
-            this.btnUndo.Click += new System.EventHandler(this.btnUndo_Click);
-            
-            // 
-            // btnRedo
-            // 
-            this.btnRedo.Location = new System.Drawing.Point(436, 12);
-            this.btnRedo.Name = "btnRedo";
-            this.btnRedo.Size = new System.Drawing.Size(100, 30);
-            this.btnRedo.TabIndex = 9;
-            this.btnRedo.Text = "Redo";
-            this.btnRedo.UseVisualStyleBackColor = true;
-            this.btnRedo.Click += new System.EventHandler(this.btnRedo_Click);
-            
             // 
             // AddPackageForm
             // 
@@ -267,8 +226,6 @@ namespace TuristickaAgencija.Forms
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.CancelButton = this.btnCancel;
             this.ClientSize = new System.Drawing.Size(500, 500);
-            this.Controls.Add(this.btnRedo);
-            this.Controls.Add(this.btnUndo);
             this.Controls.Add(this.btnCancel);
             this.Controls.Add(this.btnSave);
             this.Controls.Add(this.nudBrojDana);
@@ -311,7 +268,5 @@ namespace TuristickaAgencija.Forms
         private System.Windows.Forms.NumericUpDown nudBrojDana;
         private System.Windows.Forms.Button btnSave;
         private System.Windows.Forms.Button btnCancel;
-        private System.Windows.Forms.Button btnUndo;
-        private System.Windows.Forms.Button btnRedo;
     }
 }

@@ -63,22 +63,13 @@ namespace TuristickaAgencija.DataAccess
             try
             {
                 await CreateTableIfNotExistsAsync();
-                
+
                 var sql = BuildInsertSql(package);
                 var parameters = BuildInsertParameters(package);
 
-                await ExecuteNonQueryAsync(sql, parameters);
-
-                // Dobij ID novog paketa
-                var lastIdSql = _dbConnection.DatabaseType == DatabaseType.SQLite 
-                    ? "SELECT last_insert_rowid()" 
-                    : "SELECT LAST_INSERT_ID()";
-                
-                var idResults = await ExecuteQueryAsync(lastIdSql);
-                if (idResults.Any())
-                {
-                    package.Id = Convert.ToInt32(idResults.First().Values.First());
-                }
+                // Execute INSERT and fetch the new ID on the SAME connection (works for MySQL and SQLite)
+                var newId = await ExecuteInsertAndGetIdAsync(sql, parameters);
+                package.Id = newId;
 
                 return package;
             }

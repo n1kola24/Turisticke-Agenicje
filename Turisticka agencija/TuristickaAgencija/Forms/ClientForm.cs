@@ -1,6 +1,7 @@
 using TuristickaAgencija.Models;
 using TuristickaAgencija.Patterns;
 using TuristickaAgencija.DataAccess;
+using System.Diagnostics;
 
 namespace TuristickaAgencija.Forms
 {
@@ -17,18 +18,21 @@ namespace TuristickaAgencija.Forms
 
         public ClientForm()
         {
+            Debug.WriteLine("🔍 ClientForm constructor called...");
             InitializeComponent();
             _notificationService = NotificationService.Instance;
             _notificationService.Attach(this);
             _clients = new List<Client>();
-            
+
             // Initialize database connection and repository
             var config = ConfigurationManager.Instance;
             var dbConnection = DatabaseConnectionFactory.CreateConnection(config.ConnectionString);
             _clientRepository = new ClientRepository(dbConnection);
             _commandManager = new ClientCommandManager(); // Initialize the command manager
 
+            Debug.WriteLine("➡️ Calling InitializeForm...");
             InitializeForm();
+            Debug.WriteLine("✅ InitializeForm completed.");
         }
 
         private void InitializeForm()
@@ -36,6 +40,7 @@ namespace TuristickaAgencija.Forms
             this.Text = "Upravljanje klijentima";
             this.Size = new Size(900, 600);
             this.StartPosition = FormStartPosition.CenterParent;
+            Debug.WriteLine("ClientForm initialized.");
 
             UpdateUndoRedoButtons(); // Initialize button states
             LoadClients();
@@ -46,6 +51,7 @@ namespace TuristickaAgencija.Forms
             try
             {
                 // Load clients from database
+                Debug.WriteLine("Loading clients from database...");
                 var clients = await _clientRepository.GetAllAsync();
                 _clients = clients.ToList();
 
@@ -90,16 +96,21 @@ namespace TuristickaAgencija.Forms
 
         private async void btnAddClient_Click(object sender, EventArgs e)
         {
+            Debug.WriteLine("🔍 btnAddClient_Click triggered...");
             using (var addForm = new AddClientForm())
             {
                 if (addForm.ShowDialog() == DialogResult.OK)
                 {
+                    Debug.WriteLine("✅ AddClientForm returned OK.");
                     var newClient = addForm.Client;
                     if (newClient != null)
                     {
+                        Debug.WriteLine($"📝 New Client: {newClient.Ime} {newClient.Prezime}");
                         try
                         {
+                            Debug.WriteLine("➡️ Executing AddClientCommand...");
                             var addCommand = new AddClientCommand(_clientRepository, newClient);
+                            Debug.WriteLine("➡️ Calling ExecuteCommandAsync...");
                             var success = await _commandManager.ExecuteCommandAsync(addCommand);
 
                             if (success)
@@ -115,6 +126,10 @@ namespace TuristickaAgencija.Forms
                             MessageBox.Show($"Greška pri dodavanju klijenta: {ex.Message}",
                                           "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }
+                    }
+                    else
+                    {
+                        Debug.WriteLine("⚠️ AddClientForm returned null Client.");
                     }
                 }
             }

@@ -34,7 +34,6 @@ namespace TuristickaAgencija.DataAccess
                 using var connection = await _dbConnection.GetConnectionAsync();
                 using var command = connection.CreateCommand();
                 command.CommandText = $"SELECT COUNT(*) FROM {_tableName}";
-                
                 var result = command.ExecuteScalar();
                 return Convert.ToInt32(result);
             }
@@ -124,6 +123,38 @@ namespace TuristickaAgencija.DataAccess
             }
 
             return results;
+        }
+
+        /// <summary>
+        /// INSERT + get new ID u okviru ISTE konekcije (radi i za SQLite i za MySQL)
+        /// </summary>
+        protected async Task<int> ExecuteInsertAndGetIdAsync(string insertSql, Dictionary<string, object>? parameters = null)
+        {
+            using var connection = await _dbConnection.GetConnectionAsync();
+
+            using (var insertCmd = connection.CreateCommand())
+            {
+                insertCmd.CommandText = insertSql;
+                if (parameters != null)
+                {
+                    foreach (var param in parameters)
+                    {
+                        var p = insertCmd.CreateParameter();
+                        p.ParameterName = param.Key;
+                        p.Value = param.Value ?? DBNull.Value;
+                        insertCmd.Parameters.Add(p);
+                    }
+                }
+                insertCmd.ExecuteNonQuery();
+            }
+
+            using var idCmd = connection.CreateCommand();
+            idCmd.CommandText = _dbConnection.DatabaseType == DatabaseType.SQLite
+                ? "SELECT last_insert_rowid()"
+                : "SELECT LAST_INSERT_ID()";
+
+            var scalar = idCmd.ExecuteScalar();
+            return Convert.ToInt32(scalar);
         }
 
         /// <summary>
