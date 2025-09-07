@@ -1,11 +1,16 @@
+using System;
+using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq; // zbog .Any()
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
 using TuristickaAgencija.Models;
 using TuristickaAgencija.Patterns.Facade;
+using TuristickaAgencija.UI;                    // ImiTheme (tvoji tokeni)
+using TuristickaAgencija.Patterns.Decorator;    // ThemeManager
 
 namespace TuristickaAgencija.Forms
 {
-    /// Form za dodavanje/izmenu klijenta (radi preko ITravelAgencyFacade)
     public partial class AddClientForm : Form
     {
         [Browsable(false)]
@@ -19,51 +24,213 @@ namespace TuristickaAgencija.Forms
         {
             InitializeComponent();
 
-            _facade = facade ?? throw new ArgumentNullException(nameof(facade));
+            _facade     = facade ?? throw new ArgumentNullException(nameof(facade));
             _isEditMode = client != null;
-            Client = client;
+            Client      = client;
 
             InitializeForm();
 
+            // 1) Primeni vašu temu da znamo da li je dark
+            try { ThemeManager.Instance.ApplyCurrentTheme(this); } catch { /* no-op */ }
+            bool preferDark = IsDark(this.BackColor);
+
+            // 2) Primeni IMIEvent stil
+            ApplyImiEventBase();
+
+            // 3) Pregazi bojama u skladu sa režimom
+            if (preferDark) ApplyDarkPalette();
+            else            ApplyLightPalette();
+
+            SetButtonCaptions();
+            ArrangeLayout();
+            Resize += (_, __) => ArrangeLayout();
+            this.dateTimePicker = new TuristickaAgencija.UI.DarkDateTimePicker();
             if (_isEditMode && Client != null)
-            {
                 LoadClientData();
-            }
             else
             {
-                // podesi defaulte za novi unos
                 dateTimePicker.MaxDate = DateTime.Today.AddDays(-1);
-                dateTimePicker.Value = new DateTime(1995, 1, 1);
+                dateTimePicker.Value   = new DateTime(1995, 1, 1);
             }
         }
 
         private void InitializeForm()
         {
-            this.Text = _isEditMode ? "Izmeni klijenta" : "Dodaj novog klijenta";
-            this.Size = new Size(500, 500);
-            this.StartPosition = FormStartPosition.CenterParent;
-            this.FormBorderStyle = FormBorderStyle.FixedDialog;
-            this.MaximizeBox = false;
-            this.MinimizeBox = false;
+            Text            = _isEditMode ? "Izmeni klijenta" : "Dodaj novog klijenta";
+            Size            = new Size(560, 520);
+            MinimumSize     = new Size(560, 520);
+            StartPosition   = FormStartPosition.CenterParent;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox     = false;
+            MinimizeBox     = false;
+            Padding         = new Padding(12);
 
-            // UX sitnice
-            this.AcceptButton = btnSave;
-            this.CancelButton = btnCancel;
+            // UX: Enter ne snima; Esc = Otkaži
+            AcceptButton = null;
+            CancelButton = btnCancel;
+            KeyPreview  = true;
 
-            dateTimePicker.MaxDate = DateTime.Today.AddDays(-1);
-            dateTimePicker.Format = DateTimePickerFormat.Custom;
+            dateTimePicker.MaxDate      = DateTime.Today.AddDays(-1);
+            dateTimePicker.Format       = DateTimePickerFormat.Custom;
             dateTimePicker.CustomFormat = "dd.MM.yyyy.";
         }
 
+        // =============== Tema i stil ===============
+
+        private void ApplyImiEventBase()
+        {
+            ImiTheme.Apply(this);
+
+            headerPanel.BackColor = ImiTheme.Primary;
+            lblHeader.ForeColor   = Color.White;
+            lblHeader.Font        = ImiTheme.GetBaseFont(16f, FontStyle.Bold);
+
+            ImiTheme.StylePrimary(btnSave);
+            ImiTheme.StyleSecondary(btnCancel);
+
+            foreach (var lbl in new[] { labelIme, labelPrezime, labelBrojPasosa, labelDatumRodjenja, labelEmail, labelBrojTelefona })
+                ImiTheme.Highlight(lbl);
+
+            foreach (var tb in new[] { txtIme, txtPrezime, txtBrojPasosa, txtEmail, txtBrojTelefona })
+                tb.BorderStyle = BorderStyle.FixedSingle;
+        }
+
+        private void ApplyDarkPalette()
+        {
+            // Form i paneli
+            this.BackColor         = Color.FromArgb(33, 37, 43);   // tamna površina
+            footerPanel.BackColor  = Color.FromArgb(41, 45, 52);
+
+            // Labele / tekst
+            Color textLight        = Color.Gainsboro;
+            foreach (var lbl in new[] { labelIme, labelPrezime, labelBrojPasosa, labelDatumRodjenja, labelEmail, labelBrojTelefona })
+                lbl.ForeColor = textLight;
+
+            // TextBox polja
+            Color boxBg            = Color.FromArgb(52, 56, 63);
+            foreach (var tb in new[] { txtIme, txtPrezime, txtBrojPasosa, txtEmail, txtBrojTelefona })
+            {
+                tb.BackColor = boxBg;
+                tb.ForeColor = textLight;
+            }
+
+            // DateTimePicker – i edit deo i kalendar
+            dateTimePicker.BackColor              = boxBg;       // edit polje (koliko WinForms dozvoli)
+            dateTimePicker.ForeColor              = textLight;
+            dateTimePicker.CalendarMonthBackground= Color.FromArgb(45, 48, 54);
+            dateTimePicker.CalendarForeColor      = textLight;
+            dateTimePicker.CalendarTitleBackColor = Color.FromArgb(30, 33, 38);
+            dateTimePicker.CalendarTitleForeColor = Color.White;
+            dateTimePicker.CalendarTrailingForeColor = Color.DimGray;
+
+            // Dugmad – neka ostanu iz ImiTheme, ali isključimo UseVisualStyleBackColor
+            foreach (var b in new[] { btnSave, btnCancel })
+            {
+                b.UseVisualStyleBackColor = false;
+                b.FlatStyle = FlatStyle.Flat;
+            }
+        }
+
+        private void ApplyLightPalette()
+        {
+            // neutralna svetla
+            this.BackColor        = Color.FromArgb(245, 247, 250);
+            footerPanel.BackColor = Color.FromArgb(238, 241, 245);
+        }
+
+        private static bool IsDark(Color c)
+        {
+            double L = (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255.0;
+            return L < 0.5;
+        }
+
+        private void SetButtonCaptions()
+        {
+            btnSave.Text   = _isEditMode ? "💾 Sačuvaj" : "➕ Dodaj";
+            btnCancel.Text = "❌ Otkaži";
+            lblHeader.Text = _isEditMode ? "✏️ Izmeni klijenta" : "➕ Dodaj klijenta";
+        }
+
+        // =============== Raspored ===============
+
+        private void ArrangeLayout()
+        {
+            int mx    = 24;
+            int gapMd = 12;
+
+            int contentW = ClientSize.Width - mx * 2;
+            int colW     = (contentW - gapMd) / 2;
+
+            int y = headerPanel.Bottom + gapMd;
+
+            // Leva kolona
+            labelIme.Location        = new Point(mx, y);
+            txtIme.Location          = new Point(mx, labelIme.Bottom + 4);
+            txtIme.Width             = colW;
+
+            labelBrojPasosa.Location = new Point(mx, txtIme.Bottom + gapMd);
+            txtBrojPasosa.Location   = new Point(mx, labelBrojPasosa.Bottom + 4);
+            txtBrojPasosa.Width      = colW;
+
+            labelEmail.Location      = new Point(mx, txtBrojPasosa.Bottom + gapMd);
+            txtEmail.Location        = new Point(mx, labelEmail.Bottom + 4);
+            txtEmail.Width           = colW;
+
+            // Desna kolona
+            int rightX = mx + colW + gapMd;
+
+            labelPrezime.Location       = new Point(rightX, y);
+            txtPrezime.Location         = new Point(rightX, labelPrezime.Bottom + 4);
+            txtPrezime.Width            = colW;
+
+            labelDatumRodjenja.Location = new Point(rightX, txtPrezime.Bottom + gapMd);
+            dateTimePicker.Location     = new Point(rightX, labelDatumRodjenja.Bottom + 4);
+            dateTimePicker.Width        = colW;
+
+            labelBrojTelefona.Location  = new Point(rightX, dateTimePicker.Bottom + gapMd);
+            txtBrojTelefona.Location    = new Point(rightX, labelBrojTelefona.Bottom + 4);
+            txtBrojTelefona.Width       = colW;
+
+            // Footer dugmad (relativno na panel)
+            int btnY = (footerPanel.Height - btnSave.Height) / 2;
+            btnCancel.Location = new Point(footerPanel.Width - mx - btnCancel.Width, btnY);
+            btnSave.Location   = new Point(btnCancel.Left - 12 - btnSave.Width,   btnY);
+
+            btnSave.Anchor   = AnchorStyles.Top | AnchorStyles.Right;
+            btnCancel.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        }
+
+        // =============== UX taste ===============
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Enter)
+            {
+                SelectNextControl(ActiveControl, true, true, true, true);
+                return true;
+            }
+            if (keyData == (Keys.Control | Keys.Enter) || keyData == (Keys.Control | Keys.S))
+            {
+                btnSave.PerformClick();
+                return true;
+            }
+            if (keyData == Keys.Escape)
+            {
+                btnCancel.PerformClick();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        // =============== Podaci ===============
         private void LoadClientData()
         {
             if (Client == null) return;
 
-            txtIme.Text = Client.Ime;
-            txtPrezime.Text = Client.Prezime;
-            txtBrojPasosa.Text = Client.BrojPasosa;
+            txtIme.Text          = Client.Ime;
+            txtPrezime.Text      = Client.Prezime;
+            txtBrojPasosa.Text   = Client.BrojPasosa;
             dateTimePicker.Value = Client.DatumRodjenja;
-            txtEmail.Text = Client.Email;
+            txtEmail.Text        = Client.Email;
             txtBrojTelefona.Text = Client.BrojTelefona;
         }
 
@@ -73,15 +240,14 @@ namespace TuristickaAgencija.Forms
 
             try
             {
-                var ime = txtIme.Text.Trim();
-                var prezime = txtPrezime.Text.Trim();
-                var brojPasosa = txtBrojPasosa.Text.Trim();
+                var ime           = txtIme.Text.Trim();
+                var prezime       = txtPrezime.Text.Trim();
+                var brojPasosa    = txtBrojPasosa.Text.Trim();
                 var datumRodjenja = dateTimePicker.Value.Date;
-                var email = txtEmail.Text.Trim();
-                var telefon = txtBrojTelefona.Text.Trim();
+                var email         = txtEmail.Text.Trim();
+                var telefon       = txtBrojTelefona.Text.Trim();
 
-                // Provera duplikata pasoša (izuzmi trenutnog klijenta ako edit)
-                var excludeId = _isEditMode && Client != null ? Client.Id : (int?)null;
+                var excludeId      = _isEditMode && Client != null ? Client.Id : (int?)null;
                 var passportExists = await _facade.PassportExistsAsync(brojPasosa, excludeId);
                 if (passportExists)
                 {
@@ -94,19 +260,17 @@ namespace TuristickaAgencija.Forms
 
                 if (_isEditMode && Client != null)
                 {
-                    // Update
-                    Client.Ime = ime;
-                    Client.Prezime = prezime;
-                    Client.BrojPasosa = brojPasosa;
+                    Client.Ime           = ime;
+                    Client.Prezime       = prezime;
+                    Client.BrojPasosa    = brojPasosa;
                     Client.DatumRodjenja = datumRodjenja;
-                    Client.Email = email;
-                    Client.BrojTelefona = telefon;
+                    Client.Email         = email;
+                    Client.BrojTelefona  = telefon;
 
                     Client = await _facade.UpdateClientAsync(Client);
                 }
                 else
                 {
-                    // Create
                     var novi = new Client
                     {
                         Ime = ime,
@@ -115,15 +279,14 @@ namespace TuristickaAgencija.Forms
                         DatumRodjenja = datumRodjenja,
                         Email = email,
                         BrojTelefona = telefon,
-                        // Pošto tvoj repo inseruje DatumRegistracije iz modela:
                         DatumRegistracije = DateTime.Now
                     };
 
                     Client = await _facade.AddClientAsync(novi);
                 }
 
-                this.DialogResult = DialogResult.OK;
-                this.Close();
+                DialogResult = DialogResult.OK;
+                Close();
             }
             catch (Exception ex)
             {
@@ -134,8 +297,8 @@ namespace TuristickaAgencija.Forms
 
         private void btnCancel_Click(object sender, EventArgs e)
         {
-            this.DialogResult = DialogResult.Cancel;
-            this.Close();
+            DialogResult = DialogResult.Cancel;
+            Close();
         }
 
         private bool ValidateInput()
@@ -144,7 +307,6 @@ namespace TuristickaAgencija.Forms
 
             if (string.IsNullOrWhiteSpace(txtIme.Text))
                 errors.Add("Ime je obavezno polje.");
-
             if (string.IsNullOrWhiteSpace(txtPrezime.Text))
                 errors.Add("Prezime je obavezno polje.");
 
@@ -170,10 +332,9 @@ namespace TuristickaAgencija.Forms
 
             if (errors.Any())
             {
-                var errorMessage = "Molimo vas da ispravite sledeće greške:\n\n" +
-                                   string.Join("\n", errors);
-                MessageBox.Show(errorMessage, "Validacija",
-                                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(
+                    "Molimo vas da ispravite sledeće greške:\n\n" + string.Join("\n", errors),
+                    "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return false;
             }
 
@@ -182,15 +343,8 @@ namespace TuristickaAgencija.Forms
 
         private bool IsValidEmail(string email)
         {
-            try
-            {
-                var addr = new System.Net.Mail.MailAddress(email);
-                return addr.Address == email;
-            }
-            catch
-            {
-                return false;
-            }
+            try { return new System.Net.Mail.MailAddress(email).Address == email; }
+            catch { return false; }
         }
 
         private void txtEmail_Leave(object sender, EventArgs e)
@@ -205,15 +359,12 @@ namespace TuristickaAgencija.Forms
 
         private void txtBrojPasosa_Leave(object sender, EventArgs e)
         {
-            var passportNumber = txtBrojPasosa.Text.Trim();
-            if (!string.IsNullOrWhiteSpace(passportNumber))
+            var p = txtBrojPasosa.Text.Trim();
+            if (!string.IsNullOrWhiteSpace(p) && (p.Length < 6 || p.Length > 20))
             {
-                if (passportNumber.Length < 6 || passportNumber.Length > 20)
-                {
-                    MessageBox.Show("Broj pasoša mora imati između 6 i 20 karaktera.",
-                                    "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    txtBrojPasosa.Focus();
-                }
+                MessageBox.Show("Broj pasoša mora imati između 6 i 20 karaktera.",
+                                "Validacija", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtBrojPasosa.Focus();
             }
         }
     }

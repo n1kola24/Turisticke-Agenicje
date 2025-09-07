@@ -1,11 +1,13 @@
 using System;
 using System.IO;
+using System.Drawing;
 using System.Windows.Forms;
 using TuristickaAgencija.Forms;
 using TuristickaAgencija.Patterns;
 using TuristickaAgencija.Patterns.Facade;
 using TuristickaAgencija.Patterns.ObserverBackup;
 using TuristickaAgencija.Patterns.Decorator;
+using TuristickaAgencija.UI; // IMIEvent tema
 
 namespace TuristickaAgencija
 {
@@ -15,6 +17,15 @@ namespace TuristickaAgencija
         private readonly NotificationService _notificationService;
         private readonly ITravelAgencyFacade _facade;
 
+        // Backup tab – kontrole za fino poravnanje
+        private GroupBox _gbBackup;
+        private Label _lblBackupDir;
+        private TextBox _txtBackupDir;
+        private Button _btnBrowse;
+        private Button _btnBackupNow;
+        private Button _btnStartDaily;
+        private Button _btnStopDaily;
+
         public MainForm(ITravelAgencyFacade facade)
         {
             InitializeComponent();
@@ -23,11 +34,11 @@ namespace TuristickaAgencija
             _config = ConfigurationManager.Instance;
             _notificationService = NotificationService.Instance;
 
-            // Subscribe to notifications (tvoj postojeći Observer za notifikacije)
+            // Observer (postojeći)
             _notificationService.Attach(this);
 
             InitializeForm();      // postojeća inicijalizacija forme
-            InitializeBackupTab(); // NOVO: priprema i ožičenje Backup taba
+            InitializeBackupTab(); // IMIEvent-stilizovan Backup tab
         }
 
         private void InitializeForm()
@@ -39,14 +50,41 @@ namespace TuristickaAgencija
             this.StartPosition = FormStartPosition.CenterScreen;
             this.WindowState = FormWindowState.Maximized;
 
+            // Primeni IMIEvent temu na formu i ljusku
+            ApplyShellTheme();
+
             // Handleri
             SetupEventHandlers();
 
             // Početno stanje UI (bez diranja baze)
             LoadInitialData();
 
-            // Dodaj theme selection
+            // Theme picker (Decorator/ThemeManager) – u header panelu, desno
             SetupThemeSelection();
+        }
+
+        private void ApplyShellTheme()
+        {
+            // Globalna tema za formu
+            ImiTheme.Apply(this);
+
+            // Header panel & naslov
+            panelHeader.BackColor = ImiTheme.Primary;
+            lblTitle.ForeColor = Color.White;
+            lblTitle.Font = ImiTheme.GetBaseFont(16f, FontStyle.Bold);
+
+            // Status bar
+            statusStrip1.BackColor = ImiTheme.Primary;
+            statusStrip1.ForeColor = Color.White;
+            toolStripStatusLabel1.ForeColor = Color.White;
+
+            // TabControl font
+            tabControl1.Font = ImiTheme.GetBaseFont(10f, FontStyle.Regular);
+            foreach (TabPage tp in tabControl1.TabPages)
+            {
+                tp.BackColor = ImiTheme.Surface;
+                tp.ForeColor = ImiTheme.Text;
+            }
         }
 
         private void SetupEventHandlers()
@@ -123,7 +161,6 @@ namespace TuristickaAgencija
                     Dock = DockStyle.Fill
                 };
 
-                // Primeni trenutnu temu na formu
                 ThemeManager.Instance.ApplyCurrentTheme(packageForm);
 
                 tabPagePackages.Controls.Add(packageForm);
@@ -149,7 +186,6 @@ namespace TuristickaAgencija
                     Dock = DockStyle.Fill
                 };
 
-                // Primeni trenutnu temu na formu
                 ThemeManager.Instance.ApplyCurrentTheme(reservationForm);
 
                 tabPageReservations.Controls.Add(reservationForm);
@@ -164,7 +200,6 @@ namespace TuristickaAgencija
 
         private void LoadInitialData()
         {
-            // Program.cs je već proverio konekciju i napravio _facade.
             UpdateStatusBar("Aplikacija je spremna.");
         }
 
@@ -192,92 +227,115 @@ namespace TuristickaAgencija
         }
 
         // =========================
-        //   BACKUP TAB (NOVO)
+        //   BACKUP TAB (IMIEvent)
         // =========================
         private void InitializeBackupTab()
         {
-            // Ako tab nije dodat u Designer-u, odustani (štiti od NullRef)
             if (tabPageBackup == null) return;
 
-            // UI elementi
-            var lbl = new Label
+            tabPageBackup.Controls.Clear();
+
+            // GroupBox kao okvir (sa našim borderom)
+            _gbBackup = new GroupBox
             {
-                Left = 15,
-                Top = 15,
+                Text = "Podešavanja bekapa",
+                Left = 16,
+                Top = 16,
+                Width = Math.Max(600, tabPageBackup.ClientSize.Width - 32),
+                Height = 170,
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right
+            };
+            tabPageBackup.Controls.Add(_gbBackup);
+
+            // Labela
+            _lblBackupDir = new Label
+            {
                 AutoSize = true,
-                Text = "Direktorijum za bekap:"
+                Text = "Direktorijum za bekap:",
+                Left = 12,
+                Top = 32
             };
 
-            var txtBackupDir = new TextBox
+            // TextBox (širina po parentu)
+            _txtBackupDir = new TextBox
             {
-                Left = 15,
-                Top = 40,
-                Width = 380,
+                Left = 12,
+                Top = _lblBackupDir.Bottom + 6,
+                Width = _gbBackup.Width - 12 - 12 - 36, // ostavi mesta za "..."
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right,
                 Text = new BackupConfig().BackupDirectory
             };
 
-            var btnBrowse = new Button
+            // Browse dugme
+            _btnBrowse = new Button
             {
-                Left = txtBackupDir.Right + 5,
-                Top = 40,
-                Width = 30,
-                Height = 30,
                 Text = "...",
-                UseVisualStyleBackColor = true
+                Width = 30,
+                Height = _txtBackupDir.Height,
+                Top = _txtBackupDir.Top,
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                Left = _gbBackup.Width - 12 - 30
             };
 
-            var btnBackupNow = new Button
+            // Red dugmadi
+            _btnBackupNow = new Button
             {
-                Left = 15,
-                Top = 90,
-                Width = 120,
-                Height = 30,
                 Text = "Backup now",
-                Enabled = true,
-                UseVisualStyleBackColor = true
+                Width = 120,
+                Height = 32,
+                Left = 12,
+                Top = _txtBackupDir.Bottom + 12
             };
 
-            var btnStartDaily = new Button
+            _btnStartDaily = new Button
             {
-                Left = btnBackupNow.Right + 10,
-                Top = 90,
-                Width = 110,
-                Height = 30,
                 Text = "Start 24h",
-                Enabled = true,
-                UseVisualStyleBackColor = true
+                Width = 110,
+                Height = 32,
+                Left = _btnBackupNow.Right + 10,
+                Top = _btnBackupNow.Top
             };
 
-            var btnStopDaily = new Button
+            _btnStopDaily = new Button
             {
-                Left = btnStartDaily.Right + 10,
-                Top = 90,
-                Width = 90,
-                Height = 30,
                 Text = "Stop",
-                Enabled = false, // startuje onemogućen, biće omogućen kad pokreneš 24h
-                UseVisualStyleBackColor = true
+                Width = 90,
+                Height = 32,
+                Left = _btnStartDaily.Right + 10,
+                Top = _btnBackupNow.Top,
+                Enabled = false
             };
 
-            // Browse folder
-            btnBrowse.Click += (_, __) =>
+            // Stilovi (IMIEvent)
+            ImiTheme.Highlight(_lblBackupDir);
+            ImiTheme.StyleSecondary(_btnBrowse);
+            ImiTheme.StylePrimary(_btnBackupNow);
+            ImiTheme.StyleAccent(_btnStartDaily);
+            ImiTheme.StyleSecondary(_btnStopDaily);
+
+            // Dodaj u groupbox
+            _gbBackup.Controls.AddRange(new Control[]
+            {
+                _lblBackupDir, _txtBackupDir, _btnBrowse, _btnBackupNow, _btnStartDaily, _btnStopDaily
+            });
+
+            // Eventi
+            _btnBrowse.Click += (_, __) =>
             {
                 using var fbd = new FolderBrowserDialog();
                 if (fbd.ShowDialog() == DialogResult.OK)
-                    txtBackupDir.Text = fbd.SelectedPath;
+                    _txtBackupDir.Text = fbd.SelectedPath;
             };
 
-            // Ručni backup
-            btnBackupNow.Click += (_, __) =>
+            _btnBackupNow.Click += (_, __) =>
             {
                 try
                 {
-                    Directory.CreateDirectory(txtBackupDir.Text);
+                    Directory.CreateDirectory(_txtBackupDir.Text);
 
-                    // Re-init backup servisa sa izabranim direktorijumom
                     AppServices.InitializeBackup(
                         GetConnectionStringOrThrow(),
-                        new BackupConfig { BackupDirectory = txtBackupDir.Text }
+                        new BackupConfig { BackupDirectory = _txtBackupDir.Text }
                     );
 
                     AppServices.Backup.BackupNow();
@@ -291,25 +349,23 @@ namespace TuristickaAgencija
                 }
             };
 
-            // Start 24h raspored
-            btnStartDaily.Click += (_, __) =>
+            _btnStartDaily.Click += (_, __) =>
             {
                 try
                 {
-                    Directory.CreateDirectory(txtBackupDir.Text);
+                    Directory.CreateDirectory(_txtBackupDir.Text);
 
                     AppServices.InitializeBackup(
                         GetConnectionStringOrThrow(),
-                        new BackupConfig { BackupDirectory = txtBackupDir.Text }
+                        new BackupConfig { BackupDirectory = _txtBackupDir.Text }
                     );
 
                     AppServices.Backup.StartDaily(24);
                     MessageBox.Show("Dnevni backup pokrenut.");
                     UpdateStatusBar("Dnevni backup pokrenut.");
 
-                    // >>> Disable Start, Enable Stop
-                    btnStartDaily.Enabled = false;
-                    btnStopDaily.Enabled  = true;
+                    _btnStartDaily.Enabled = false;
+                    _btnStopDaily.Enabled = true;
                 }
                 catch (Exception ex)
                 {
@@ -318,75 +374,69 @@ namespace TuristickaAgencija
                 }
             };
 
-            // Stop raspored
-            btnStopDaily.Click += (_, __) =>
+            _btnStopDaily.Click += (_, __) =>
             {
                 AppServices.Backup.StopDaily();
                 MessageBox.Show("Dnevni backup zaustavljen.");
                 UpdateStatusBar("Dnevni backup zaustavljen.");
 
-                // >>> Vrati dugmad u početno stanje
-                btnStartDaily.Enabled = true;
-                btnStopDaily.Enabled  = false;
+                _btnStartDaily.Enabled = true;
+                _btnStopDaily.Enabled = false;
             };
 
-            // Dodaj kontrole na tab
-            tabPageBackup.Controls.Clear();
-            tabPageBackup.Controls.AddRange(new Control[]
+            // Reaguj na promenu veličine parenta (da Browse ostane u ravni)
+            _gbBackup.Resize += (_, __) =>
             {
-                lbl, txtBackupDir, btnBrowse, btnBackupNow, btnStartDaily, btnStopDaily
-            });
+                _txtBackupDir.Width = _gbBackup.Width - 12 - 12 - 36;
+                _btnBrowse.Left = _gbBackup.Width - 12 - 30;
+            };
         }
 
-        /// Postavi theme selection koristeći Decorator pattern
+        /// Theme picker u header panelu (Decorator/ThemeManager)
         private void SetupThemeSelection()
         {
-            // Kreiraj ToolStrip za theme selection u menu bar-u
-            var themeToolStrip = new ToolStrip();
-            
-            // Dodaj label
+            var themeToolStrip = new ToolStrip
+            {
+                Dock = DockStyle.None,
+                GripStyle = ToolStripGripStyle.Hidden,
+                Renderer = new ToolStripProfessionalRenderer(),
+                RightToLeft = RightToLeft.No,
+                Font = ImiTheme.GetBaseFont(9.5f)
+            };
+
             var lblTheme = new ToolStripLabel("Tema:");
-            
-            // Kreiraj ComboBox za izbor teme
             var cmbTheme = new ToolStripComboBox
             {
-                Width = 120,
+                Width = 140,
                 DropDownStyle = ComboBoxStyle.DropDownList
             };
 
-            // Popuni dostupne teme
             var themes = ThemeManager.Instance.GetAvailableThemes();
             cmbTheme.Items.AddRange(themes.ToArray());
-            cmbTheme.SelectedIndex = 0; // Default tema
+            if (cmbTheme.Items.Count > 0) cmbTheme.SelectedIndex = 0;
 
-            // Event handler za promenu teme
             cmbTheme.SelectedIndexChanged += (sender, e) =>
             {
                 var selectedTheme = cmbTheme.SelectedItem?.ToString() ?? "Default";
                 ThemeManager.Instance.ApplyTheme(this, selectedTheme);
-                
-                // Primeni temu i na sve otvorene forme
                 foreach (Form openForm in Application.OpenForms)
                 {
                     if (openForm != this)
-                    {
                         ThemeManager.Instance.ApplyTheme(openForm, selectedTheme);
-                    }
                 }
             };
 
-            // Dodaj kontrole u ToolStrip
             themeToolStrip.Items.Add(lblTheme);
             themeToolStrip.Items.Add(cmbTheme);
-            
-            // Postavi ToolStrip u gornji desni ugao
-            themeToolStrip.Dock = DockStyle.None;
-            themeToolStrip.Location = new System.Drawing.Point(this.Width - 200, 0);
-            themeToolStrip.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 
-            // Dodaj ToolStrip na formu
-            this.Controls.Add(themeToolStrip);
-            themeToolStrip.BringToFront();
+            // Stavi u header (desno)
+            panelHeader.Controls.Add(themeToolStrip);
+            themeToolStrip.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            themeToolStrip.Location = new Point(panelHeader.Width - themeToolStrip.PreferredSize.Width - 12, 16);
+            panelHeader.Resize += (_, __) =>
+            {
+                themeToolStrip.Location = new Point(panelHeader.Width - themeToolStrip.PreferredSize.Width - 12, 16);
+            };
         }
     }
 }

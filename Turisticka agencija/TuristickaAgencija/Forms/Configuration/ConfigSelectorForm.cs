@@ -1,20 +1,19 @@
 using System;
+using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
 using System.ComponentModel;
 using TuristickaAgencija.Patterns;
+using TuristickaAgencija.UI;
 
 namespace TuristickaAgencija.Forms
 {
-    /// <summary>
-    /// Form za izbor config fajla na početku programa
-    /// </summary>
     public partial class ConfigSelectorForm : Form
     {
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string SelectedConfigPath { get; private set; } = string.Empty;
-        
+
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool ConfigSelected { get; private set; } = false;
@@ -23,13 +22,29 @@ namespace TuristickaAgencija.Forms
         {
             InitializeComponent();
             InitializeForm();
+
+            ImiTheme.Apply(this);
+            ImiTheme.StyleHeaderLabel(labelTitle);
+            ImiTheme.Highlight(labelInstructions);
+            ImiTheme.StylePrimary(btnSelect);
+            ImiTheme.StyleSecondary(btnCancel);
+            ImiTheme.Highlight(labelAgencyName);
+            ImiTheme.Highlight(labelConnectionString);
+            ImiTheme.Highlight(labelDatabaseType);
+
+            this.Padding = new Padding(12);
+
+            ArrangeLayout();
+            this.Resize += (s, e) => ArrangeLayout();
+
+            UpdateRadioVisuals();
             LoadAvailableConfigs();
         }
 
         private void InitializeForm()
         {
-            this.Text = "Izbor konfiguracije baze podataka";
-            this.Size = new Size(500, 350);
+            this.Text = "IMIEvent – Izbor konfiguracije baze";
+            this.Size = new Size(640, 420);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
@@ -39,18 +54,15 @@ namespace TuristickaAgencija.Forms
 
         private void LoadAvailableConfigs()
         {
-            // Kreiraj default config fajlove ako ne postoje
             AddDefaultConfigIfNotExists("config.txt", "SQLite konfiguracija", "Data Source=agencija.db;");
             AddDefaultConfigIfNotExists("config_mysql.txt", "MySQL konfiguracija", "Server=localhost;Database=turisticka_agencija;Uid=root;Pwd=;");
 
-            // Postavi SQLite kao default izbor
             UpdateConfigPreview();
         }
 
         private void AddDefaultConfigIfNotExists(string fileName, string description, string connectionString)
         {
             string filePath = Path.Combine(Directory.GetCurrentDirectory(), fileName);
-            
             if (!File.Exists(filePath))
             {
                 try
@@ -67,22 +79,16 @@ namespace TuristickaAgencija.Forms
         private void UpdateConfigPreview()
         {
             string selectedConfigPath = GetSelectedConfigPath();
-            
             if (!string.IsNullOrEmpty(selectedConfigPath))
             {
                 try
                 {
                     string[] lines = File.ReadAllLines(selectedConfigPath);
-                    
                     if (lines.Length >= 2)
                     {
-                        labelAgencyName.Text = $"Naziv agencije: {lines[0]}";
+                        labelAgencyName.Text      = $"Naziv agencije: {lines[0]}";
                         labelConnectionString.Text = $"Connection String: {lines[1]}";
-                        
-                        // Detektuj tip baze
-                        string dbType = DetectDatabaseType(lines[1]);
-                        labelDatabaseType.Text = $"Tip baze: {dbType}";
-                        
+                        labelDatabaseType.Text     = $"Tip baze: {DetectDatabaseType(lines[1])}";
                         btnSelect.Enabled = true;
                     }
                     else
@@ -92,11 +98,14 @@ namespace TuristickaAgencija.Forms
                         labelDatabaseType.Text = "Tip baze: N/A";
                         btnSelect.Enabled = false;
                     }
+
+                    // posle promene sadržaja, osveži visinu box-a
+                    ArrangeLayout();
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Greška pri čitanju config fajla: {ex.Message}", 
-                                  "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show($"Greška pri čitanju config fajla: {ex.Message}",
+                                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     btnSelect.Enabled = false;
                 }
             }
@@ -105,48 +114,36 @@ namespace TuristickaAgencija.Forms
         private string GetSelectedConfigPath()
         {
             if (radioButtonSQLite.Checked)
-            {
                 return Path.Combine(Directory.GetCurrentDirectory(), "config.txt");
-            }
-            else if (radioButtonMySQL.Checked)
-            {
+            if (radioButtonMySQL.Checked)
                 return Path.Combine(Directory.GetCurrentDirectory(), "config_mysql.txt");
-            }
-            
-            // Default fallback
             return Path.Combine(Directory.GetCurrentDirectory(), "config.txt");
         }
 
         private string DetectDatabaseType(string connectionString)
         {
-            if (string.IsNullOrWhiteSpace(connectionString))
-                return "Nepoznat";
-
+            if (string.IsNullOrWhiteSpace(connectionString)) return "Nepoznat";
             string lower = connectionString.ToLowerInvariant();
-            
             if (lower.Contains("data source") && (lower.Contains(".db") || lower.Contains("sqlite")))
                 return "SQLite";
-            else if (lower.Contains("server") || lower.Contains("host") || lower.Contains("mysql"))
+            if (lower.Contains("server") || lower.Contains("host") || lower.Contains("mysql"))
                 return "MySQL";
-            else
-                return "Nepoznat";
+            return "Nepoznat";
         }
 
         private void btnSelect_Click(object sender, EventArgs e)
         {
             string selectedConfigPath = GetSelectedConfigPath();
-            
             if (!string.IsNullOrEmpty(selectedConfigPath))
             {
                 try
                 {
-                    // Test konekcije pre potvrde
                     string[] lines = File.ReadAllLines(selectedConfigPath);
                     if (lines.Length >= 2)
                     {
                         var testService = DatabaseServiceFactory.CreateDatabaseService(lines[1]);
                         var testResult = testService.TestConnectionAsync().Result;
-                        
+
                         if (testResult)
                         {
                             SelectedConfigPath = selectedConfigPath;
@@ -156,15 +153,15 @@ namespace TuristickaAgencija.Forms
                         }
                         else
                         {
-                            MessageBox.Show("Konekcija sa bazom nije uspešna. Molimo proverite config fajl.", 
-                                          "Greška konekcije", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            MessageBox.Show("Konekcija sa bazom nije uspešna. Molimo proverite config fajl.",
+                                            "Greška konekcije", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Greška pri testiranju konekcije: {ex.Message}", 
-                                  "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show($"Greška pri testiranju konekcije: {ex.Message}",
+                                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
@@ -175,10 +172,87 @@ namespace TuristickaAgencija.Forms
             Close();
         }
 
-        // Metoda se poziva kada se promeni radio button izbor
+        private void UpdateRadioVisuals()
+        {
+            radioButtonSQLite.ForeColor = radioButtonSQLite.Checked ? ImiTheme.Primary : ImiTheme.Text;
+            radioButtonMySQL.ForeColor  = radioButtonMySQL.Checked  ? ImiTheme.Primary : ImiTheme.Text;
+        }
+
         private void OnDatabaseTypeChanged(object sender, EventArgs e)
         {
             UpdateConfigPreview();
+            UpdateRadioVisuals();
         }
+
+        // Precizno poravnanje + dinamička visina groupbox-a
+        private void ArrangeLayout()
+{
+    int mx = 24;       // levi/desni margin
+    int my = 20;       // donji margin za dugmad
+    int gapSm = 8;     // mali razmak
+    int gapMd = 12;    // srednji razmak
+
+    int contentW = this.ClientSize.Width - mx * 2;
+
+    // Top traka (labelTitle je Dock=Top kroz temu)
+    int y = labelTitle.Bottom + gapMd;
+
+    // Uputstvo
+    labelInstructions.AutoSize = true;
+    labelInstructions.Location = new Point(mx, y);
+    y += labelInstructions.Height + gapSm;
+
+    // Radio dugmad
+    radioButtonSQLite.AutoSize = true;
+    radioButtonSQLite.Location = new Point(mx, y);
+    y += radioButtonSQLite.Height + 6;
+
+    radioButtonMySQL.AutoSize = true;
+    radioButtonMySQL.Location = new Point(mx, y);
+    y += radioButtonMySQL.Height + gapMd;
+
+    // GroupBox (širina po sadržaju, ankori za resize)
+    groupBoxPreview.Location = new Point(mx, y);
+    groupBoxPreview.Width = contentW;
+    groupBoxPreview.Padding = new Padding(12, 18, 12, 12);
+    groupBoxPreview.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+
+    // --- Unutrašnji raspored i WRAP labela ---
+    int innerLeft = 12;                    // unutrašnji levi padding
+    int usableW = groupBoxPreview.Width - innerLeft - 12; // desni padding 12
+
+    int gy = 28; // start unutar groupbox-a (ispod caption-a)
+
+    // Naziv agencije
+    labelAgencyName.AutoSize = true;
+    labelAgencyName.MaximumSize = new Size(usableW, 0);   // WRAP
+    labelAgencyName.Location = new Point(innerLeft, gy);
+    gy = labelAgencyName.Bottom + 6;
+
+    // Connection string
+    labelConnectionString.AutoSize = true;
+    labelConnectionString.MaximumSize = new Size(usableW, 0); // WRAP
+    labelConnectionString.Location = new Point(innerLeft, gy);
+    gy = labelConnectionString.Bottom + 6;
+
+    // Tip baze
+    labelDatabaseType.AutoSize = true;
+    labelDatabaseType.MaximumSize = new Size(usableW, 0); // WRAP
+    labelDatabaseType.Location = new Point(innerLeft, gy);
+    gy = labelDatabaseType.Bottom;
+
+    // Visina groupbox-a da obuhvati sve sa donjim paddingom
+    groupBoxPreview.Height = (gy + 16);
+
+    // Dugmad desno-dole
+    int btnY = this.ClientSize.Height - my - btnSelect.Height;
+
+    btnCancel.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+    btnSelect.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+
+    btnCancel.Location = new Point(this.ClientSize.Width - mx - btnCancel.Width, btnY);
+    btnSelect.Location = new Point(btnCancel.Left - 12 - btnSelect.Width, btnY);
+}
+
     }
 }

@@ -1,24 +1,25 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Forms;
+
 using TuristickaAgencija.Models;
 using TuristickaAgencija.Patterns;
 using TuristickaAgencija.Patterns.Facade;
-using TuristickaAgencija.DataAccess;
+using TuristickaAgencija.UI;
+using TuristickaAgencija.Patterns.Decorator;
 
 namespace TuristickaAgencija.Forms
 {
-    /// <summary>
-    /// Form za upravljanje rezervacijama (preko ITravelAgencyFacade).
-    /// Za Cancel/Delete koristi se Command pattern (Undo/Redo) – trenutno putem lokalnog ReservationRepository
-    /// samo za potrebe postojećih komandi, sve ostalo ide preko Facade-a.
-    /// </summary>
     public partial class ReservationForm : Form, INotificationObserver<Notification>
     {
         private readonly NotificationService _notificationService;
         private readonly ITravelAgencyFacade _facade;
         private readonly ReservationCommandManager _commandManager;
 
-        private List<Reservation> _reservations;
+        private List<Reservation> _reservations = new();
 
         public ReservationForm(ITravelAgencyFacade facade)
         {
@@ -29,18 +30,80 @@ namespace TuristickaAgencija.Forms
             _notificationService.Attach(this);
             _commandManager = new ReservationCommandManager();
 
-            _reservations = new List<Reservation>();
-            InitializeForm();
+            // Tema isključivo preko dekoratora (nema ThemeChanged!)
+            try { ThemeManager.Instance.ApplyCurrentTheme(this); } catch { /* no-op */ }
+
+            ApplyTheme();
+            ArrangeLayout();
+
+            cmbStatus.SelectedIndex = 0;
+            Resize += (_, __) => ArrangeLayout();
+
+            LoadReservations();
         }
 
-        private void InitializeForm()
+        private void ApplyTheme()
         {
-            this.Text = "Upravljanje rezervacijama";
-            this.Size = new Size(1200, 650);
-            this.StartPosition = FormStartPosition.CenterParent;
+            try
+            {
+                ImiTheme.Apply(this);
+                // Header
+                panelHeader.BackColor = ImiTheme.Primary;
+                lblTitle.ForeColor = Color.White;
+                lblTitle.Font = ImiTheme.GetBaseFont(16f, FontStyle.Bold);
 
-            UpdateUndoRedoButtons();
-            LoadReservations();
+                // Dugmad
+                ImiTheme.StylePrimary(btnAddReservation);
+                ImiTheme.StyleAccent(btnEditReservation);
+                ImiTheme.StyleSecondary(btnCancelReservation);
+                ImiTheme.StyleSecondary(btnDeleteReservation);
+                ImiTheme.StyleSecondary(btnUndo);
+                ImiTheme.StyleSecondary(btnRedo);
+
+                // Labeli/inputs
+                ImiTheme.Highlight(labelSearch);
+                ImiTheme.Highlight(labelStatus);
+                ImiTheme.Input(txtSearch, cmbStatus);
+
+                // Grid
+                var headerBack = ColorTranslator.FromHtml("#E7EEF8");
+                dataGridViewReservations.EnableHeadersVisualStyles = false;
+                dataGridViewReservations.ColumnHeadersDefaultCellStyle.BackColor = headerBack;
+                dataGridViewReservations.ColumnHeadersDefaultCellStyle.ForeColor = ImiTheme.Text;
+                dataGridViewReservations.ColumnHeadersDefaultCellStyle.Font = ImiTheme.GetBaseFont(10.5f, FontStyle.Bold);
+                dataGridViewReservations.DefaultCellStyle.Font = ImiTheme.GetBaseFont(10f);
+                dataGridViewReservations.DefaultCellStyle.ForeColor = ImiTheme.Text;
+                dataGridViewReservations.DefaultCellStyle.SelectionBackColor = ColorTranslator.FromHtml("#CBD7EA");
+                dataGridViewReservations.DefaultCellStyle.SelectionForeColor = ImiTheme.Text;
+                dataGridViewReservations.BackgroundColor = Color.White;
+                dataGridViewReservations.BorderStyle = BorderStyle.None;
+                dataGridViewReservations.GridColor = Color.Gainsboro;
+                dataGridViewReservations.RowHeadersVisible = false;
+                dataGridViewReservations.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+
+                // Status traka
+                statusStrip.BackColor = Color.FromArgb(52, 73, 94);
+                statusStrip.ForeColor = Color.White;
+                statusLabel.ForeColor = Color.White;
+            }
+            catch { /* no-op */ }
+        }
+
+        private void ArrangeLayout()
+        {
+            int mx = 12;
+            int gap = 8;
+
+            // panelHeader je Dock=Top
+            int y = panelHeader.Bottom + gap;
+
+            // toolbar panel (Dock=Top) već zauzima prostor; samo poravnaj desnu stranu
+            txtSearch.Width = Math.Max(220, ClientSize.Width / 5);
+            txtSearch.Location = new Point(panelToolbar.Width - txtSearch.Width - mx, txtSearch.Location.Y);
+            labelSearch.Location = new Point(txtSearch.Left - labelSearch.PreferredWidth - 6, labelSearch.Location.Y);
+
+            // Pomeraj statusStrip dokle treba
+            statusStrip.Dock = DockStyle.Bottom;
         }
 
         private async void LoadReservations()
@@ -50,81 +113,75 @@ namespace TuristickaAgencija.Forms
                 var reservations = await _facade.GetAllReservationsAsync();
                 _reservations = reservations.ToList();
 
-                RefreshReservationList();
+                RefreshReservationList(_reservations);
                 UpdateStatusMessage($"Učitano je {_reservations.Count} rezervacija iz baze podataka.");
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Greška pri učitavanju rezervacija iz baze: {ex.Message}",
-                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Greška pri učitavanju rezervacija: {ex.Message}",
+                                "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
 
                 _reservations = new List<Reservation>();
-                RefreshReservationList();
+                RefreshReservationList(_reservations);
             }
         }
 
-        private void RefreshReservationList()
+        private void RefreshReservationList(IEnumerable<Reservation> list)
         {
             dataGridViewReservations.DataSource = null;
-            dataGridViewReservations.DataSource = _reservations;
+            dataGridViewReservations.DataSource = list.ToList();
 
-            if (dataGridViewReservations.Columns.Count > 0)
+            var cols = dataGridViewReservations?.Columns;
+            if (cols == null || cols.Count == 0) return;
+
+            void SetHeader(string name, string header)
             {
-                dataGridViewReservations.Columns["Id"].HeaderText = "ID";
-                dataGridViewReservations.Columns["ClientName"].HeaderText = "Klijent";
-                dataGridViewReservations.Columns["PackageName"].HeaderText = "Paket";
-                dataGridViewReservations.Columns["PackageDestination"].HeaderText = "Destinacija";
-                dataGridViewReservations.Columns["DatumRezervacije"].HeaderText = "Datum rezervacije";
-                dataGridViewReservations.Columns["BrojPutnika"].HeaderText = "Putnici";
-                dataGridViewReservations.Columns["UkupnaCena"].HeaderText = "Ukupna cena (RSD)";
-                dataGridViewReservations.Columns["Status"].HeaderText = "Status";
-
-                if (dataGridViewReservations.Columns["UkupnaCena"] is DataGridViewColumn cenaColumn)
-                    cenaColumn.DefaultCellStyle.Format = "N2";
-                if (dataGridViewReservations.Columns["DatumRezervacije"] is DataGridViewColumn datumColumn)
-                    datumColumn.DefaultCellStyle.Format = "dd.MM.yyyy HH:mm";
-
-                // sakrij nepotrebna polja
-                string[] hide =
-                {
-                    "ClientId","PackageId","Client","Package","Packages","Napomene","DatumPutovanja",
-                    "DatumOtkazivanja","RazlogOtkazivanja","ClientEmail","ClientPhone","PackageType",
-                    "PackagePrice","IsActive","IsCancelled","IsCompleted"
-                };
-                foreach (var col in hide)
-                    if (dataGridViewReservations.Columns[col] != null)
-                        dataGridViewReservations.Columns[col].Visible = false;
+                if (cols.Contains(name)) cols[name].HeaderText = header;
             }
+
+            SetHeader("Id", "ID");
+            SetHeader("ClientName", "Klijent");
+            SetHeader("PackageName", "Paket");
+            SetHeader("PackageDestination", "Destinacija");
+            SetHeader("DatumRezervacije", "Datum rezervacije");
+            SetHeader("BrojPutnika", "Putnici");
+            SetHeader("UkupnaCena", "Ukupna cena (RSD)");
+            SetHeader("Status", "Status");
+
+            if (cols.Contains("UkupnaCena"))
+                cols["UkupnaCena"].DefaultCellStyle.Format = "N2";
+            if (cols.Contains("DatumRezervacije"))
+                cols["DatumRezervacije"].DefaultCellStyle.Format = "dd.MM.yyyy HH:mm";
+
+            // sakrij polja koja ne prikazujemo
+            string[] hide =
+            {
+                "ClientId","PackageId","Client","Package","Packages","Napomene","DatumPutovanja",
+                "DatumOtkazivanja","RazlogOtkazivanja","ClientEmail","ClientPhone","PackageType",
+                "PackagePrice","IsActive","IsCancelled","IsCompleted"
+            };
+            foreach (var h in hide)
+                if (cols.Contains(h)) cols[h].Visible = false;
         }
+
+        // ===== Toolbar akcije =====
 
         private async void btnAddReservation_Click(object sender, EventArgs e)
         {
-            try
+            using (var add = new AddReservationForm(_facade))
             {
-                using (var addForm = new AddReservationForm(_facade))
+                if (add.ShowDialog(this) == DialogResult.OK)
                 {
-                    if (addForm.ShowDialog() == DialogResult.OK)
+                    LoadReservations();
+                    if (add.Reservation != null)
                     {
-                        // AddReservationForm je već snimila preko facade-a
-                        LoadReservations();
-
-                        var saved = addForm.Reservation;
-                        if (saved != null)
-                        {
-                            _notificationService.SendNotification(
-                                NotificationType.ReservationCreated,
-                                $"Nova rezervacija #{saved.Id} je kreirana.",
-                                saved);
-
-                            UpdateStatusMessage($"Rezervacija #{saved.Id} je uspešno kreirana.");
-                        }
+                        _notificationService.SendNotification(
+                            NotificationType.ReservationCreated,
+                            $"Nova rezervacija #{add.Reservation.Id} je kreirana.",
+                            add.Reservation);
+                        UpdateStatusMessage($"Rezervacija #{add.Reservation.Id} je uspešno kreirana.");
                     }
                 }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Greška pri dodavanju rezervacije: {ex.Message}",
-                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -132,34 +189,23 @@ namespace TuristickaAgencija.Forms
         {
             if (dataGridViewReservations.CurrentRow?.DataBoundItem is Reservation selected)
             {
-                try
+                using (var edit = new AddReservationForm(_facade, selected))
                 {
-                    using (var editForm = new AddReservationForm(_facade, selected))
+                    if (edit.ShowDialog(this) == DialogResult.OK)
                     {
-                        if (editForm.ShowDialog() == DialogResult.OK)
-                        {
-                            // Forma je već ažurirala preko facade-a
-                            LoadReservations();
-
-                            _notificationService.SendNotification(
-                                NotificationType.ReservationCreated,
-                                $"Rezervacija #{selected.Id} je ažurirana.",
-                                selected);
-
-                            UpdateStatusMessage($"Rezervacija #{selected.Id} je uspešno ažurirana.");
-                        }
+                        LoadReservations();
+                        _notificationService.SendNotification(
+                            NotificationType.ReservationCreated,
+                            $"Rezervacija #{selected.Id} je ažurirana.",
+                            selected);
+                        UpdateStatusMessage($"Rezervacija #{selected.Id} je uspešno ažurirana.");
                     }
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Greška pri ažuriranju rezervacije: {ex.Message}",
-                        "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
             else
             {
-                MessageBox.Show("Molimo vas da odaberete rezervaciju za izmenu.",
-                    "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Molimo odaberite rezervaciju za izmenu.",
+                                "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
@@ -170,53 +216,41 @@ namespace TuristickaAgencija.Forms
                 if (string.Equals(selected.Status, "Otkazana", StringComparison.OrdinalIgnoreCase))
                 {
                     MessageBox.Show("Rezervacija je već otkazana.",
-                        "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                                    "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
                 var result = MessageBox.Show(
                     $"Da li ste sigurni da želite da otkažete rezervaciju #{selected.Id}?\n\nKlijent: {selected.ClientName}\nPaket: {selected.PackageName}",
                     "Potvrda otkazivanja",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question);
 
                 if (result == DialogResult.Yes)
                 {
-                    try
+                    var cancelCmd = new CancelReservationCommand(_facade, selected, "Otkazano od strane korisnika");
+                    var success = await _commandManager.ExecuteCommandAsync(cancelCmd);
+
+                    if (success)
                     {
-                        // Command pattern (Undo/Redo)
-                        var cancelCommand = new CancelReservationCommand(_facade, selected, "Otkazano od strane korisnika");
-                        var success = await _commandManager.ExecuteCommandAsync(cancelCommand);
-
-                        if (success)
-                        {
-                            LoadReservations();
-
-                            _notificationService.SendNotification(
-                                NotificationType.ReservationCancelled,
-                                $"Rezervacija #{selected.Id} je otkazana.",
-                                selected);
-
-                            UpdateStatusMessage($"Rezervacija #{selected.Id} je uspešno otkazana. (Undo dostupan)");
-                            UpdateUndoRedoButtons();
-                        }
-                        else
-                        {
-                            MessageBox.Show("Rezervacija nije mogla biti otkazana.",
-                                "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        }
+                        LoadReservations();
+                        _notificationService.SendNotification(
+                            NotificationType.ReservationCancelled,
+                            $"Rezervacija #{selected.Id} je otkazana.",
+                            selected);
+                        UpdateStatusMessage($"Rezervacija #{selected.Id} je uspešno otkazana. (Undo je dostupan)");
+                        UpdateUndoRedoButtons();
                     }
-                    catch (Exception ex)
+                    else
                     {
-                        MessageBox.Show($"Greška pri otkazivanju rezervacije: {ex.Message}",
-                            "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show("Rezervacija nije mogla biti otkazana.",
+                                        "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                 }
             }
             else
             {
-                MessageBox.Show("Molimo vas da odaberete rezervaciju za otkazivanje.",
-                    "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Molimo odaberite rezervaciju za otkazivanje.",
+                                "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
@@ -225,192 +259,142 @@ namespace TuristickaAgencija.Forms
             if (dataGridViewReservations.CurrentRow?.DataBoundItem is Reservation selected)
             {
                 var result = MessageBox.Show(
-                    $"Da li ste sigurni da želite da obrišete rezervaciju #{selected.Id}?\n\nOVA AKCIJA SE NE MOŽE PONIŠTITI!\n\nKlijent: {selected.ClientName}\nPaket: {selected.PackageName}",
+                    $"Da li ste sigurni da želite da obrišete rezervaciju #{selected.Id}?\n\nOVA AKCIJA SE NE MOŽE PONIŠTITI!",
                     "Potvrda brisanja",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Warning);
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
 
                 if (result == DialogResult.Yes)
                 {
-                    try
-                    {
-                        // Command pattern (Undo/Redo)
-                        var deleteCommand = new RemoveReservationCommand(_facade, selected);
-                        var success = await _commandManager.ExecuteCommandAsync(deleteCommand);
+                    var deleteCmd = new RemoveReservationCommand(_facade, selected);
+                    var success = await _commandManager.ExecuteCommandAsync(deleteCmd);
 
-                        if (success)
-                        {
-                            LoadReservations();
-                            UpdateStatusMessage($"Rezervacija #{selected.Id} je uspešno obrisana. (Undo dostupan)");
-                            UpdateUndoRedoButtons();
-                        }
-                        else
-                        {
-                            MessageBox.Show("Rezervacija nije mogla biti obrisana.",
-                                "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        }
-                    }
-                    catch (Exception ex)
+                    if (success)
                     {
-                        MessageBox.Show($"Greška pri brisanju rezervacije: {ex.Message}",
-                            "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        LoadReservations();
+                        UpdateStatusMessage($"Rezervacija #{selected.Id} je uspešno obrisana. (Undo je dostupan)");
+                        UpdateUndoRedoButtons();
+                    }
+                    else
+                    {
+                        MessageBox.Show("Rezervacija nije mogla biti obrisana.",
+                                        "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                 }
             }
             else
             {
-                MessageBox.Show("Molimo vas da odaberete rezervaciju za brisanje.",
-                    "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Molimo odaberite rezervaciju za brisanje.",
+                                "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
         private async void txtSearch_TextChanged(object sender, EventArgs e)
         {
-            var searchText = txtSearch.Text.Trim();
-            if (string.IsNullOrWhiteSpace(searchText))
+            var q = txtSearch.Text.Trim();
+            if (string.IsNullOrWhiteSpace(q))
             {
-                RefreshReservationList();
+                RefreshReservationList(_reservations);
                 return;
             }
 
             try
             {
-                if (searchText.Length >= 2)
+                if (q.Length >= 2)
                 {
-                    var searchResults = await _facade.SearchReservationsAsync(searchText);
-                    dataGridViewReservations.DataSource = searchResults.ToList();
-                    UpdateStatusMessage($"Pronađeno {searchResults.Count()} rezervacija za pretragu '{searchText}'.");
+                    var search = await _facade.SearchReservationsAsync(q);
+                    RefreshReservationList(search);
+                    UpdateStatusMessage($"Pronađeno {search.Count()} rezervacija za „{q}”.");
                 }
                 else
                 {
                     var filtered = _reservations.Where(r =>
-                        (r.ClientName ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-                        (r.PackageName ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-                        (r.PackageDestination ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-                        (r.Status ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase)
-                    ).ToList();
-
-                    dataGridViewReservations.DataSource = filtered;
+                        (r.ClientName ?? "").Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                        (r.PackageName ?? "").Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                        (r.PackageDestination ?? "").Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                        (r.Status ?? "").Contains(q, StringComparison.OrdinalIgnoreCase));
+                    RefreshReservationList(filtered);
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                Console.WriteLine($"Error during search: {ex.Message}");
-                RefreshReservationList();
+                RefreshReservationList(_reservations);
             }
         }
 
         private async void cmbStatus_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (cmbStatus.SelectedItem == null) return;
-
-            var selectedStatus = cmbStatus.SelectedItem.ToString();
-            if (selectedStatus == "Svi statusi")
+            var selected = cmbStatus.SelectedItem?.ToString();
+            if (string.IsNullOrEmpty(selected) || selected == "Svi statusi")
             {
-                RefreshReservationList();
+                RefreshReservationList(_reservations);
                 return;
             }
 
             try
             {
-                var filtered = await _facade.GetReservationsByStatusAsync(selectedStatus!);
-                dataGridViewReservations.DataSource = filtered.ToList();
-                UpdateStatusMessage($"Prikazano {filtered.Count()} rezervacija sa statusom '{selectedStatus}'.");
+                var filtered = await _facade.GetReservationsByStatusAsync(selected);
+                RefreshReservationList(filtered);
+                UpdateStatusMessage($"Prikazano {filtered.Count()} rezervacija (status: {selected}).");
             }
-            catch (Exception ex)
+            catch
             {
-                Console.WriteLine($"Error filtering by status: {ex.Message}");
-                RefreshReservationList();
+                RefreshReservationList(_reservations);
             }
         }
 
         private async void btnUndo_Click(object sender, EventArgs e)
         {
-            try
+            var ok = await _commandManager.UndoAsync();
+            if (ok)
             {
-                var success = await _commandManager.UndoAsync();
-                if (success)
-                {
-                    LoadReservations();
-                    UpdateStatusMessage("Poslednja akcija je poništena.");
-                }
-                else
-                {
-                    UpdateStatusMessage("Nema akcija za poništavanje.");
-                }
-
-                UpdateUndoRedoButtons();
+                LoadReservations();
+                UpdateStatusMessage("Poslednja akcija je poništena.");
             }
-            catch (Exception ex)
+            else
             {
-                MessageBox.Show($"Greška pri poništavanju akcije: {ex.Message}",
-                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                UpdateStatusMessage("Nema akcija za poništavanje.");
             }
+            UpdateUndoRedoButtons();
         }
 
         private async void btnRedo_Click(object sender, EventArgs e)
         {
-            try
+            var ok = await _commandManager.RedoAsync();
+            if (ok)
             {
-                var success = await _commandManager.RedoAsync();
-                if (success)
-                {
-                    LoadReservations();
-                    UpdateStatusMessage("Akcija je ponovljena.");
-                }
-                else
-                {
-                    UpdateStatusMessage("Nema akcija za ponavljanje.");
-                }
-
-                UpdateUndoRedoButtons();
+                LoadReservations();
+                UpdateStatusMessage("Akcija je ponovljena.");
             }
-            catch (Exception ex)
+            else
             {
-                MessageBox.Show($"Greška pri ponavljanju akcije: {ex.Message}",
-                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                UpdateStatusMessage("Nema akcija za ponavljanje.");
             }
+            UpdateUndoRedoButtons();
         }
 
         private void UpdateUndoRedoButtons()
         {
-            if (InvokeRequired)
-            {
-                BeginInvoke(new Action(UpdateUndoRedoButtons));
-                return;
-            }
+            if (InvokeRequired) { BeginInvoke(new Action(UpdateUndoRedoButtons)); return; }
 
-            if (btnUndo != null && btnRedo != null)
-            {
-                btnUndo.Enabled = _commandManager.CanUndo;
-                btnRedo.Enabled = _commandManager.CanRedo;
+            btnUndo.Enabled = _commandManager.CanUndo;
+            btnRedo.Enabled = _commandManager.CanRedo;
 
-                btnUndo.Text = _commandManager.CanUndo ? $"↩️ Undo ({_commandManager.ExecutedCommandsCount})" : "↩️ Undo";
-                btnRedo.Text = _commandManager.CanRedo ? $"↪️ Redo ({_commandManager.UndoneCommandsCount})" : "↪️ Redo";
-            }
+            btnUndo.Text = _commandManager.CanUndo
+                ? $"↩️ Undo ({_commandManager.ExecutedCommandsCount})" : "↩️ Undo";
+            btnRedo.Text = _commandManager.CanRedo
+                ? $"↪️ Redo ({_commandManager.UndoneCommandsCount})" : "↪️ Redo";
         }
 
         public void Update(Notification notification)
         {
-            if (InvokeRequired)
-            {
-                BeginInvoke(new Action<Notification>(Update), notification);
-                return;
-            }
-
-            switch (notification.Type)
-            {
-                case NotificationType.ReservationCreated:
-                case NotificationType.ReservationCancelled:
-                case NotificationType.ReservationCompleted:
-                    UpdateUndoRedoButtons();
-                    break;
-            }
+            if (InvokeRequired) { BeginInvoke(new Action<Notification>(Update), notification); return; }
+            // po potrebi: LoadReservations();
+            UpdateUndoRedoButtons();
         }
 
         private void UpdateStatusMessage(string message)
         {
-            Console.WriteLine($"ReservationForm: {message}");
+            try { statusLabel.Text = message; } catch { /* no-op */ }
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)

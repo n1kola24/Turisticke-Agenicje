@@ -1,6 +1,13 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
 using TuristickaAgencija.Models;
 using TuristickaAgencija.Patterns;
 using TuristickaAgencija.Patterns.Facade;
+using TuristickaAgencija.UI;
+using TuristickaAgencija.Patterns.Decorator; // ThemeManager
 
 namespace TuristickaAgencija.Forms
 {
@@ -22,16 +29,99 @@ namespace TuristickaAgencija.Forms
             _notificationService.Attach(this);
 
             _clients = new List<Client>();
+
             InitializeForm();
+
+            // Tema + raspored + grid izgled
+            ApplyTheme();
+            ArrangeLayout();
+            StyleGrid();
+
+            this.Resize += (_, __) => { ArrangeLayout(); };
+
+            // Prepusti vašem ThemeManager-u dark/light prebacivanje
+            try { ThemeManager.Instance.ApplyCurrentTheme(this); } catch { /* no-op */ }
+
+            LoadClients();
         }
 
         private void InitializeForm()
         {
             this.Text = "Upravljanje klijentima";
-            this.Size = new Size(900, 600);
+            this.Size = new Size(1000, 600);
+            this.MinimumSize = new Size(900, 540);
             this.StartPosition = FormStartPosition.CenterParent;
+            this.Padding = new Padding(12);
+        }
 
-            LoadClients();
+        private void ApplyTheme()
+        {
+            ImiTheme.Apply(this);
+
+            // Header traka
+            panelHeader.BackColor = ImiTheme.Primary;
+            lblTitle.ForeColor = Color.White;
+            lblTitle.Font = ImiTheme.GetBaseFont(16f, FontStyle.Bold);
+
+            // Buttons
+            ImiTheme.StylePrimary(btnAddClient);
+            ImiTheme.StyleAccent(btnEditClient);
+            ImiTheme.StyleSecondary(btnDeleteClient);
+
+            // Search label
+            ImiTheme.Highlight(labelSearch);
+        }
+
+        private void ArrangeLayout()
+        {
+            int mx = 16;
+            int gapSm = 8;
+            int gapMd = 12;
+
+            // Header je Dock=Top
+            int y = panelHeader.Bottom + gapMd;
+
+            // Buttons (levo)
+            btnAddClient.Location = new Point(mx, y);
+            btnEditClient.Location = new Point(btnAddClient.Right + 8, y);
+            btnDeleteClient.Location = new Point(btnEditClient.Right + 8, y);
+
+            // Search (desno)
+            int rightMargin = 16;
+            txtSearch.Width = Math.Max(240, ClientSize.Width / 4);
+            txtSearch.Location = new Point(ClientSize.Width - rightMargin - txtSearch.Width, y + 4);
+            labelSearch.Location = new Point(txtSearch.Left - labelSearch.PreferredWidth - 8, y + 8);
+
+            // Grid – ispod
+            y = btnAddClient.Bottom + gapMd;
+            dgvClients.Location = new Point(mx, y);
+            dgvClients.Size = new Size(ClientSize.Width - mx - mx, ClientSize.Height - y - statusStrip.Height - 16);
+            dgvClients.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+
+            statusStrip.Dock = DockStyle.Bottom;
+        }
+
+        private void StyleGrid()
+        {
+            var headerBack = ColorTranslator.FromHtml("#E7EEF8");
+            var headerFore = ImiTheme.Text;
+
+            dgvClients.EnableHeadersVisualStyles = false;
+            dgvClients.ColumnHeadersDefaultCellStyle.BackColor = headerBack;
+            dgvClients.ColumnHeadersDefaultCellStyle.ForeColor = headerFore;
+            dgvClients.ColumnHeadersDefaultCellStyle.Font = ImiTheme.GetBaseFont(10.5f, FontStyle.Bold);
+
+            dgvClients.DefaultCellStyle.Font = ImiTheme.GetBaseFont(10f);
+            dgvClients.DefaultCellStyle.ForeColor = ImiTheme.Text;
+            dgvClients.DefaultCellStyle.SelectionBackColor = ColorTranslator.FromHtml("#CBD7EA");
+            dgvClients.DefaultCellStyle.SelectionForeColor = ImiTheme.Text;
+
+            dgvClients.BackgroundColor = Color.White;
+            dgvClients.BorderStyle = BorderStyle.None;
+            dgvClients.GridColor = Color.Gainsboro;
+            dgvClients.RowHeadersVisible = false;
+            dgvClients.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvClients.AlternatingRowsDefaultCellStyle.BackColor = ColorTranslator.FromHtml("#F6F8FC");
         }
 
         private async void LoadClients()
@@ -84,13 +174,12 @@ namespace TuristickaAgencija.Forms
                 {
                     try
                     {
-                        // AddClientForm je već snimio kroz _facade; osveži listu iz baze
                         LoadClients();
 
                         var savedClient = addForm.Client;
                         if (savedClient != null)
                         {
-                            _notificationService.SendNotification(
+                            NotificationService.Instance.SendNotification(
                                 NotificationType.ClientAdded,
                                 $"Novi klijent {savedClient.Ime} {savedClient.Prezime} je dodat u bazu.",
                                 savedClient);
@@ -117,10 +206,9 @@ namespace TuristickaAgencija.Forms
                     {
                         try
                         {
-                            // Edit forma je već pozvala _facade.UpdateClientAsync; samo osveži
                             LoadClients();
 
-                            _notificationService.SendNotification(
+                            NotificationService.Instance.SendNotification(
                                 NotificationType.ClientUpdated,
                                 $"Klijent {selectedClient.Ime} {selectedClient.Prezime} je ažuriran u bazi.",
                                 selectedClient);
@@ -160,11 +248,10 @@ namespace TuristickaAgencija.Forms
 
                         if (success)
                         {
-                            // izbaci iz lokalne liste i osveži grid
                             _clients.Remove(selectedClient);
                             RefreshClientList();
 
-                            _notificationService.SendNotification(
+                            NotificationService.Instance.SendNotification(
                                 NotificationType.ClientDeleted,
                                 $"Klijent {selectedClient.Ime} {selectedClient.Prezime} je obrisan iz baze.",
                                 selectedClient);
@@ -240,13 +327,14 @@ namespace TuristickaAgencija.Forms
                 case NotificationType.ClientAdded:
                 case NotificationType.ClientUpdated:
                 case NotificationType.ClientDeleted:
-                    // Ako je potrebno, možeš ovde pozvati LoadClients();
+                    // po potrebi: LoadClients();
                     break;
             }
         }
 
         private void UpdateStatusMessage(string message)
         {
+            statusLabel.Text = message;
             Console.WriteLine($"ClientForm: {message}");
         }
 
