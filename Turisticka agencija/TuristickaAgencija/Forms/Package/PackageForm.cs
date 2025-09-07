@@ -377,7 +377,12 @@ namespace TuristickaAgencija.Forms
                 if (cmbPackageType.SelectedItem != null &&
                     cmbPackageType.SelectedItem.ToString() != "Svi tipovi")
                 {
-                    var selectedType = cmbPackageType.SelectedItem!.ToString()!;
+                    var selectedTypeWithEmoji = cmbPackageType.SelectedItem!.ToString()!;
+                    // Ukloni emoji i uzmi samo naziv tipa (npr. "🏖️ More" -> "More")
+                    var selectedType = selectedTypeWithEmoji.Contains(" ") 
+                        ? selectedTypeWithEmoji.Substring(selectedTypeWithEmoji.IndexOf(" ") + 1).Trim()
+                        : selectedTypeWithEmoji;
+                    
                     try
                     {
                         var typeFiltered = await _facade.GetPackagesByTypeAsync(selectedType);
@@ -445,7 +450,13 @@ namespace TuristickaAgencija.Forms
 
                 var parts = new List<string>();
                 if (cmbPackageType.SelectedItem != null && cmbPackageType.SelectedItem.ToString() != "Svi tipovi")
-                    parts.Add($"tip: {cmbPackageType.SelectedItem}");
+                {
+                    var selectedTypeWithEmoji = cmbPackageType.SelectedItem.ToString()!;
+                    var selectedType = selectedTypeWithEmoji.Contains(" ") 
+                        ? selectedTypeWithEmoji.Substring(selectedTypeWithEmoji.IndexOf(" ") + 1).Trim()
+                        : selectedTypeWithEmoji;
+                    parts.Add($"tip: {selectedType}");
+                }
                 if (cbPopularDestinations.Checked)
                     parts.Add("popularne destinacije");
                 if (!string.IsNullOrWhiteSpace(searchText))

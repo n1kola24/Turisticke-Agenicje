@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 using TuristickaAgencija.Models;
@@ -12,6 +13,7 @@ namespace TuristickaAgencija.Forms
         private readonly bool _isEditMode;
         private readonly ITravelAgencyFacade? _facade;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Destination? DestinationEntity { get; private set; }
 
         // Preporučen ctor
