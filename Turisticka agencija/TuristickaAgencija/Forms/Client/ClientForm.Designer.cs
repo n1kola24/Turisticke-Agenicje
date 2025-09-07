@@ -79,7 +79,8 @@ namespace TuristickaAgencija.Forms
             this.btnAddClient.Name = "btnAddClient";
             this.btnAddClient.Size = new System.Drawing.Size(90, 25);
             this.btnAddClient.TabIndex = 3;
-            this.btnAddClient.Text = "Dodaj";
+            this.btnAddClient.FlatStyle = FlatStyle.Flat;
+            this.btnAddClient.Text = "➕ Dodaj";
             this.btnAddClient.UseVisualStyleBackColor = true;
             this.btnAddClient.Click += new System.EventHandler(this.btnAddClient_Click);
             // 
@@ -89,7 +90,8 @@ namespace TuristickaAgencija.Forms
             this.btnEditClient.Name = "btnEditClient";
             this.btnEditClient.Size = new System.Drawing.Size(90, 25);
             this.btnEditClient.TabIndex = 4;
-            this.btnEditClient.Text = "Izmeni";
+            this.btnEditClient.FlatStyle = FlatStyle.Flat;
+            this.btnEditClient.Text = "✏️ Izmeni";
             this.btnEditClient.UseVisualStyleBackColor = true;
             this.btnEditClient.Click += new System.EventHandler(this.btnEditClient_Click);
             // 
@@ -99,7 +101,8 @@ namespace TuristickaAgencija.Forms
             this.btnDeleteClient.Name = "btnDeleteClient";
             this.btnDeleteClient.Size = new System.Drawing.Size(90, 25);
             this.btnDeleteClient.TabIndex = 5;
-            this.btnDeleteClient.Text = "Obriši";
+            this.btnDeleteClient.FlatStyle = FlatStyle.Flat;
+            this.btnDeleteClient.Text = "🗑️ Obriši";
             this.btnDeleteClient.UseVisualStyleBackColor = true;
             this.btnDeleteClient.Click += new System.EventHandler(this.btnDeleteClient_Click);
             // 
