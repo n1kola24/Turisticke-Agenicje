@@ -82,14 +82,14 @@ namespace TuristickaAgencija.Forms
             this.footerPanel.Location = new System.Drawing.Point(0, 460);
             this.footerPanel.Name = "footerPanel";
             this.footerPanel.Size = new System.Drawing.Size(560, 60);
-            this.footerPanel.TabIndex = 99;
+            this.footerPanel.TabIndex = 9;
             // 
             // btnSave
             // 
             this.btnSave.Location = new System.Drawing.Point(340, 14);
             this.btnSave.Name = "btnSave";
             this.btnSave.Size = new System.Drawing.Size(100, 32);
-            this.btnSave.TabIndex = 98;
+            this.btnSave.TabIndex = 7;
             this.btnSave.Text = "➕ Dodaj";
             this.btnSave.UseVisualStyleBackColor = true;
             this.btnSave.Click += new System.EventHandler(this.btnSave_Click);
@@ -99,7 +99,7 @@ namespace TuristickaAgencija.Forms
             this.btnCancel.Location = new System.Drawing.Point(446, 14);
             this.btnCancel.Name = "btnCancel";
             this.btnCancel.Size = new System.Drawing.Size(100, 32);
-            this.btnCancel.TabIndex = 99;
+            this.btnCancel.TabIndex = 8;
             this.btnCancel.Text = "❌ Otkaži";
             this.btnCancel.UseVisualStyleBackColor = true;
             this.btnCancel.Click += new System.EventHandler(this.btnCancel_Click);
@@ -112,6 +112,14 @@ namespace TuristickaAgencija.Forms
             this.labelDatumRodjenja.AutoSize = true; this.labelDatumRodjenja.Text = "Datum rođenja:";
             this.labelEmail.AutoSize = true;         this.labelEmail.Text = "Email:";
             this.labelBrojTelefona.AutoSize = true;  this.labelBrojTelefona.Text = "Broj telefona:";
+
+            // Set TabIndex for proper tab navigation order
+            this.txtIme.TabIndex = 1;
+            this.txtPrezime.TabIndex = 2;
+            this.txtBrojPasosa.TabIndex = 3;
+            this.dateTimePicker.TabIndex = 4;
+            this.txtEmail.TabIndex = 5;
+            this.txtBrojTelefona.TabIndex = 6;
 
             this.txtEmail.Leave       += new System.EventHandler(this.txtEmail_Leave);
             this.txtBrojPasosa.Leave  += new System.EventHandler(this.txtBrojPasosa_Leave);

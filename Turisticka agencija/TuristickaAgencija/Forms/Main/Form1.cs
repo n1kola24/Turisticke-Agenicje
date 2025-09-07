@@ -73,6 +73,13 @@ namespace TuristickaAgencija
             lblTitle.ForeColor = Color.White;
             lblTitle.Font = ImiTheme.GetBaseFont(16f, FontStyle.Bold);
 
+            // Config button styling
+            btnConfig.BackColor = Color.FromArgb(128, 128, 128);
+            btnConfig.ForeColor = Color.White;
+            btnConfig.FlatStyle = FlatStyle.Flat;
+            btnConfig.FlatAppearance.BorderSize = 0;
+            btnConfig.Font = ImiTheme.GetBaseFont(10f, FontStyle.Bold);
+
             // Status bar
             statusStrip1.BackColor = ImiTheme.Primary;
             statusStrip1.ForeColor = Color.White;
@@ -439,6 +446,29 @@ namespace TuristickaAgencija
             {
                 themeToolStrip.Location = new Point(panelHeader.Width - themeToolStrip.PreferredSize.Width - 12, 16);
             };
+        }
+
+        private void btnConfig_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                var result = MessageBox.Show(
+                    "Da li želite da restartujete aplikaciju?\n\n" +
+                    "Ovo će omogućiti da promenite konfiguraciju baze podataka (SQLite/MySQL) pri sledećem pokretanju.",
+                    "Restart aplikacije",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (result == DialogResult.Yes)
+                {
+                    Application.Restart();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Greška pri restartovanju aplikacije: {ex.Message}", 
+                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 }

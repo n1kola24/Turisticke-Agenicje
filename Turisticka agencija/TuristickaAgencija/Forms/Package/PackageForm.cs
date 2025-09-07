@@ -37,7 +37,6 @@ namespace TuristickaAgencija.Forms
             ApplyTheme();
             ArrangeLayout();
             StyleGrid();
-            StyleTabs();
 
             this.Resize += (_, __) => ArrangeLayout();
 
@@ -92,11 +91,8 @@ namespace TuristickaAgencija.Forms
             statusStrip.ForeColor = Color.White;
             statusLabel.ForeColor = Color.White;
 
-            // TabControl – boje (crta se owner-draw u StyleTabs)
-            tabControl.Font = ImiTheme.GetBaseFont(10f, FontStyle.Bold);
-            tabTable.BackColor = ImiTheme.Surface;
-            tabCards.BackColor = ImiTheme.Surface;
-            flowLayoutPackages.BackColor = ImiTheme.Surface;
+            // DataGridView styling
+            dataGridViewPackages.BackgroundColor = ImiTheme.Surface;
         }
 
         private void ArrangeLayout()
@@ -170,40 +166,6 @@ namespace TuristickaAgencija.Forms
                 : ColorTranslator.FromHtml("#F6F8FC");
         }
 
-        private void StyleTabs()
-        {
-            tabControl.DrawMode = TabDrawMode.OwnerDrawFixed;
-            tabControl.SizeMode = TabSizeMode.Fixed;
-            tabControl.ItemSize = new Size(120, 30);
-
-            tabControl.DrawItem -= TabControl_DrawItem;
-            tabControl.DrawItem += TabControl_DrawItem;
-        }
-
-        private void TabControl_DrawItem(object? sender, DrawItemEventArgs e)
-        {
-            var isDark = ImiTheme.IsDark;
-            var g = e.Graphics;
-            var page = tabControl.TabPages[e.Index];
-
-            var back = isDark ? ColorTranslator.FromHtml("#2C3440") : Color.White;
-            var fore = isDark ? Color.White : Color.Black;
-
-            using var b = new SolidBrush(back);
-            g.FillRectangle(b, e.Bounds);
-
-            TextRenderer.DrawText(
-                g,
-                page.Text,
-                ImiTheme.GetBaseFont(10f, FontStyle.Bold),
-                e.Bounds,
-                fore,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter
-            );
-
-            using var p = new Pen(isDark ? ColorTranslator.FromHtml("#3E4A58") : Color.Gainsboro);
-            g.DrawRectangle(p, e.Bounds.X, e.Bounds.Y, e.Bounds.Width - 1, e.Bounds.Height - 1);
-        }
 
         // --------------------------
         //    Data loading / actions

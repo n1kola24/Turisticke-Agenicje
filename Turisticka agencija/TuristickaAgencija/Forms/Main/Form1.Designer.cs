@@ -22,6 +22,7 @@
             this.toolStripStatusLabel1 = new System.Windows.Forms.ToolStripStatusLabel();
             this.panelHeader = new System.Windows.Forms.Panel();
             this.lblTitle = new System.Windows.Forms.Label();
+            this.btnConfig = new System.Windows.Forms.Button();
             this.tabControl1 = new System.Windows.Forms.TabControl();
             this.tabPageClients = new System.Windows.Forms.TabPage();
             this.tabPagePackages = new System.Windows.Forms.TabPage();
@@ -54,6 +55,7 @@
             // 
             // panelHeader
             // 
+            this.panelHeader.Controls.Add(this.btnConfig);
             this.panelHeader.Controls.Add(this.lblTitle);
             this.panelHeader.Dock = System.Windows.Forms.DockStyle.Top;
             this.panelHeader.Location = new System.Drawing.Point(0, 0);
@@ -70,6 +72,16 @@
             this.lblTitle.Size = new System.Drawing.Size(167, 19);
             this.lblTitle.TabIndex = 0;
             this.lblTitle.Text = "🏖️ Turistička Agencija";
+            // 
+            // btnConfig
+            // 
+            this.btnConfig.Location = new System.Drawing.Point(400, 15);
+            this.btnConfig.Name = "btnConfig";
+            this.btnConfig.Size = new System.Drawing.Size(160, 30);
+            this.btnConfig.TabIndex = 1;
+            this.btnConfig.Text = "⚙️ Konfiguracija";
+            this.btnConfig.UseVisualStyleBackColor = true;
+            this.btnConfig.Click += new System.EventHandler(this.btnConfig_Click);
             // 
             // tabControl1
             // 
@@ -155,6 +167,7 @@
         private System.Windows.Forms.ToolStripStatusLabel toolStripStatusLabel1;
         private System.Windows.Forms.Panel panelHeader;
         private System.Windows.Forms.Label lblTitle;
+        private System.Windows.Forms.Button btnConfig;
         private System.Windows.Forms.TabControl tabControl1;
         private System.Windows.Forms.TabPage tabPageClients;
         private System.Windows.Forms.TabPage tabPagePackages;

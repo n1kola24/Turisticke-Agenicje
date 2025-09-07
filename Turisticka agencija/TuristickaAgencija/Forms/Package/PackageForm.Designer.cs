@@ -28,12 +28,7 @@ namespace TuristickaAgencija.Forms
         private Label lblSearch;
         private TextBox txtSearch;
 
-        private TabControl tabControl;
-        private TabPage tabTable;
-        private TabPage tabCards;
-
         private DataGridView dataGridViewPackages;
-        private FlowLayoutPanel flowLayoutPackages;
 
         private StatusStrip statusStrip;
         private ToolStripStatusLabel statusLabel;
@@ -66,12 +61,7 @@ namespace TuristickaAgencija.Forms
             lblSearch = new Label();
             txtSearch = new TextBox();
 
-            tabControl = new TabControl();
-            tabTable = new TabPage();
-            tabCards = new TabPage();
-
             dataGridViewPackages = new DataGridView();
-            flowLayoutPackages = new FlowLayoutPanel();
 
             statusStrip = new StatusStrip();
             statusLabel = new ToolStripStatusLabel();
@@ -150,17 +140,7 @@ namespace TuristickaAgencija.Forms
                 lblSearch, txtSearch
             });
 
-            // tabControl
-            tabControl.Dock = DockStyle.Fill;
-            tabControl.Controls.Add(tabTable);
-            tabControl.Controls.Add(tabCards);
-
-            // tabTable
-            tabTable.Text = "📊 Tabela";
-            tabTable.Padding = new Padding(10);
-            tabTable.Controls.Add(dataGridViewPackages);
-
-            // grid
+            // dataGridViewPackages
             dataGridViewPackages.Dock = DockStyle.Fill;
             dataGridViewPackages.AllowUserToAddRows = false;
             dataGridViewPackages.AllowUserToDeleteRows = false;
@@ -173,15 +153,6 @@ namespace TuristickaAgencija.Forms
             dataGridViewPackages.EnableHeadersVisualStyles = false;
             dataGridViewPackages.ColumnHeadersDefaultCellStyle.BackColor = Color.LightSteelBlue;
 
-            // tabCards
-            tabCards.Text = "🎴 Kartice";
-            tabCards.Padding = new Padding(10);
-            tabCards.Controls.Add(flowLayoutPackages);
-
-            flowLayoutPackages.Dock = DockStyle.Fill;
-            flowLayoutPackages.AutoScroll = true;
-            flowLayoutPackages.Padding = new Padding(10);
-
             // statusStrip
             statusStrip.Items.Add(statusLabel);
             statusLabel.Text = "✅ Spreman za rad";
@@ -190,7 +161,7 @@ namespace TuristickaAgencija.Forms
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1100, 710);
-            Controls.Add(tabControl);
+            Controls.Add(dataGridViewPackages);
             Controls.Add(filterBar);
             Controls.Add(panelHeader);
             Controls.Add(statusStrip);
