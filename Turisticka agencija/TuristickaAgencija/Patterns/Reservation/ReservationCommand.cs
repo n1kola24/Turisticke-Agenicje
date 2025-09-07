@@ -446,4 +446,91 @@ namespace TuristickaAgencija.Patterns
 
         public int UndoneCommandsCount => _undoneCommands.Count;
     }
+
+    public class RecordAddReservationCommand : ReservationCommand
+    {
+        // First execution just records the already-performed add (by form)
+        private bool _firstExecutionRecorded = false;
+
+        public RecordAddReservationCommand(ITravelAgencyFacade facade, Reservation reservation)
+            : base(facade)
+        {
+            _reservation = reservation ?? throw new ArgumentNullException(nameof(reservation));
+        }
+
+        // First time: record-only. After Undo: re-insert on Redo.
+        public override async Task<bool> ExecuteAsync()
+        {
+            if (_reservation == null) return false;
+
+            // Initial push to history (the form already saved it)
+            if (!_firstExecutionRecorded)
+            {
+                _firstExecutionRecorded = true;
+                _isExecuted = true;
+                return true;
+            }
+
+            // Redo after Undo -> re-insert
+            if (_isExecuted) return false;
+
+            try
+            {
+                var toInsert = CloneForInsert(_reservation); // Id=0 for insert
+                var saved = await _facade.AddReservationAsync(toInsert);
+
+                // Update tracked reservation with new Id (and any DB-side defaults)
+                _reservation.Id = saved.Id;
+                _reservation.DatumRezervacije = saved.DatumRezervacije;
+                _reservation.DatumPutovanja = saved.DatumPutovanja;
+                _reservation.Status = saved.Status;
+
+                _isExecuted = true;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ Greška pri Redo (ponovnom dodavanju) rezervacije: {ex.Message}");
+                return false;
+            }
+        }
+
+        public override async Task<bool> UndoAsync()
+        {
+            try
+            {
+                if (!_isExecuted || _reservation == null) return false;
+
+                var success = await _facade.DeleteReservationAsync(_reservation.Id);
+                if (success)
+                {
+                    _isExecuted = false;
+                    Console.WriteLine($"↩️ Undo: obrisana upravo dodata rezervacija #{_reservation.Id}.");
+                    return true;
+                }
+                return false;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"❌ Greška pri Undo dodate rezervacije: {ex.Message}");
+                return false;
+            }
+        }
+
+        private static Reservation CloneForInsert(Reservation r)
+        {
+            return new Reservation
+            {
+                Id = 0,
+                ClientId = r.ClientId,
+                PackageId = r.PackageId,
+                DatumRezervacije = r.DatumRezervacije,
+                DatumPutovanja = r.DatumPutovanja,
+                BrojPutnika = r.BrojPutnika,
+                UkupnaCena = r.UkupnaCena,
+                Status = r.Status,
+                Napomene = r.Napomene
+            };
+        }
+    }
 }

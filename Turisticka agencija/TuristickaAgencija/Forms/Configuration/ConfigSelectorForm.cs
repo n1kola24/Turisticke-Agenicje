@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Windows.Forms;
 using System.ComponentModel;
@@ -39,7 +40,7 @@ namespace TuristickaAgencija.Forms
 
         private void LoadAvailableConfigs()
         {
-            // Kreiraj default config fajlove ako ne postoje
+            // Kreiraj default config fajlove ako ne postoji
             AddDefaultConfigIfNotExists("config.txt", "SQLite konfiguracija", "Data Source=agencija.db;");
             AddDefaultConfigIfNotExists("config_mysql.txt", "MySQL konfiguracija", "Server=localhost;Database=turisticka_agencija;Uid=root;Pwd=;");
 
@@ -47,10 +48,16 @@ namespace TuristickaAgencija.Forms
             UpdateConfigPreview();
         }
 
+        private static string GetProjectRoot()
+        {
+            // exe: ...\bin\Debug\netX => project root is three levels up
+            return Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", ".."));
+        }
+
         private void AddDefaultConfigIfNotExists(string fileName, string description, string connectionString)
         {
-            string filePath = Path.Combine(Directory.GetCurrentDirectory(), fileName);
-            
+            string filePath = Path.Combine(GetProjectRoot(), fileName);
+            Debug.WriteLine($"🔍 Checking for config file: {filePath}");
             if (!File.Exists(filePath))
             {
                 try
@@ -73,6 +80,8 @@ namespace TuristickaAgencija.Forms
                 try
                 {
                     string[] lines = File.ReadAllLines(selectedConfigPath);
+                    Debug.WriteLine($"🔍 Reading config file: {selectedConfigPath}");
+                    Debug.WriteLine($"🔍 Config file contents: {string.Join("\n", lines)}");
                     
                     if (lines.Length >= 2)
                     {
@@ -104,17 +113,14 @@ namespace TuristickaAgencija.Forms
 
         private string GetSelectedConfigPath()
         {
+            string projectRoot = GetProjectRoot();
+
             if (radioButtonSQLite.Checked)
-            {
-                return Path.Combine(Directory.GetCurrentDirectory(), "config.txt");
-            }
-            else if (radioButtonMySQL.Checked)
-            {
-                return Path.Combine(Directory.GetCurrentDirectory(), "config_mysql.txt");
-            }
-            
-            // Default fallback
-            return Path.Combine(Directory.GetCurrentDirectory(), "config.txt");
+                return Path.Combine(projectRoot, "config.txt");
+            if (radioButtonMySQL.Checked)
+                return Path.Combine(projectRoot, "config_mysql.txt");
+
+            return Path.Combine(projectRoot, "config.txt");
         }
 
         private string DetectDatabaseType(string connectionString)
@@ -132,7 +138,7 @@ namespace TuristickaAgencija.Forms
                 return "Nepoznat";
         }
 
-        private void btnSelect_Click(object sender, EventArgs e)
+        private async void btnSelect_Click(object sender, EventArgs e)
         {
             string selectedConfigPath = GetSelectedConfigPath();
             
@@ -145,8 +151,8 @@ namespace TuristickaAgencija.Forms
                     if (lines.Length >= 2)
                     {
                         var testService = DatabaseServiceFactory.CreateDatabaseService(lines[1]);
-                        var testResult = testService.TestConnectionAsync().Result;
-                        
+                        var testResult = await testService.TestConnectionAsync();
+
                         if (testResult)
                         {
                             SelectedConfigPath = selectedConfigPath;

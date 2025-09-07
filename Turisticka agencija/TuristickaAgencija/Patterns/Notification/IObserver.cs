@@ -46,6 +46,7 @@ namespace TuristickaAgencija.Patterns
         ReservationCreated,
         ReservationCancelled,
         ReservationCompleted,
+        ReservationUpdated, // Added this line
         PackageAdded,
         PackageUpdated,
         PackageDeleted,

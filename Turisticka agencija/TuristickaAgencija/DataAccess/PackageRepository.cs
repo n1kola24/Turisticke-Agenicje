@@ -63,22 +63,13 @@ namespace TuristickaAgencija.DataAccess
             try
             {
                 await CreateTableIfNotExistsAsync();
-                
+
                 var sql = BuildInsertSql(package);
                 var parameters = BuildInsertParameters(package);
 
-                await ExecuteNonQueryAsync(sql, parameters);
-
-                // Dobij ID novog paketa
-                var lastIdSql = _dbConnection.DatabaseType == DatabaseType.SQLite 
-                    ? "SELECT last_insert_rowid()" 
-                    : "SELECT LAST_INSERT_ID()";
-                
-                var idResults = await ExecuteQueryAsync(lastIdSql);
-                if (idResults.Any())
-                {
-                    package.Id = Convert.ToInt32(idResults.First().Values.First());
-                }
+                // Execute INSERT and fetch the new ID on the SAME connection (works for MySQL and SQLite)
+                var newId = await ExecuteInsertAndGetIdAsync(sql, parameters);
+                package.Id = newId;
 
                 return package;
             }
@@ -131,8 +122,90 @@ namespace TuristickaAgencija.DataAccess
 
         protected override async Task CreateTableIfNotExistsAsync()
         {
-            // Tabela se kreira u DatabaseInitializer
-            await Task.CompletedTask;
+            try
+            {
+                var sql = _dbConnection.DatabaseType == DatabaseType.SQLite
+                    ? @"
+                        CREATE TABLE IF NOT EXISTS Packages (
+                            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            Naziv TEXT NOT NULL,
+                            Cena REAL NOT NULL,
+                            VrstaPaketa TEXT NOT NULL,
+                            Opis TEXT,
+                            Destinacija TEXT NOT NULL,
+                            TipPrevoza TEXT NOT NULL,
+                            BrojDana INTEGER DEFAULT 1,
+                            DatumKreiranja TEXT DEFAULT CURRENT_TIMESTAMP,
+                            Aktivan INTEGER DEFAULT 1,
+                            -- Specifična polja za AranzmanZaMore
+                            VrstaSmestaja TEXT,
+                            ZvezdiceHotela INTEGER,
+                            UkljucenDorucak INTEGER DEFAULT 0,
+                            UkljucenRucak INTEGER DEFAULT 0,
+                            UkljucenVecera INTEGER DEFAULT 0,
+                            -- Specifična polja za AranzmanZaPlanine
+                            DodatneAktivnosti TEXT,
+                            VodicUsluge INTEGER DEFAULT 0,
+                            SkijaskaOprema INTEGER DEFAULT 0,
+                            -- Specifična polja za Ekskurziju
+                            Vodic TEXT,
+                            Trajanje INTEGER,
+                            ObilasciMesta TEXT,
+                            UkljucenUlaznice INTEGER DEFAULT 0,
+                            -- Specifična polja za Krstarenje
+                            Brod TEXT,
+                            Ruta TEXT,
+                            DatumPolaska TEXT,
+                            TipKabine TEXT,
+                            AllInclusive INTEGER DEFAULT 0
+                        );
+                        CREATE INDEX IF NOT EXISTS idx_packages_type ON Packages(VrstaPaketa);
+                        CREATE INDEX IF NOT EXISTS idx_packages_destination ON Packages(Destinacija);
+                      "
+                    : @"
+                        CREATE TABLE IF NOT EXISTS Packages (
+                            Id INT AUTO_INCREMENT PRIMARY KEY,
+                            Naziv VARCHAR(100) NOT NULL,
+                            Cena DECIMAL(18,2) NOT NULL,
+                            VrstaPaketa VARCHAR(50) NOT NULL,
+                            Opis TEXT NULL,
+                            Destinacija VARCHAR(100) NOT NULL,
+                            TipPrevoza VARCHAR(50) NOT NULL,
+                            BrojDana INT DEFAULT 1,
+                            DatumKreiranja DATETIME DEFAULT CURRENT_TIMESTAMP,
+                            Aktivan TINYINT(1) DEFAULT 1,
+                            -- More
+                            VrstaSmestaja VARCHAR(100) NULL,
+                            ZvezdiceHotela INT NULL,
+                            UkljucenDorucak TINYINT(1) DEFAULT 0,
+                            UkljucenRucak TINYINT(1) DEFAULT 0,
+                            UkljucenVecera TINYINT(1) DEFAULT 0,
+                            -- Planine
+                            DodatneAktivnosti TEXT NULL,
+                            VodicUsluge TINYINT(1) DEFAULT 0,
+                            SkijaskaOprema TINYINT(1) DEFAULT 0,
+                            -- Ekskurzija
+                            Vodic VARCHAR(100) NULL,
+                            Trajanje INT NULL,
+                            ObilasciMesta TEXT NULL,
+                            UkljucenUlaznice TINYINT(1) DEFAULT 0,
+                            -- Krstarenje
+                            Brod VARCHAR(100) NULL,
+                            Ruta VARCHAR(255) NULL,
+                            DatumPolaska DATE NULL,
+                            TipKabine VARCHAR(100) NULL,
+                            AllInclusive TINYINT(1) DEFAULT 0
+                        ) ENGINE=InnoDB CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+                        CREATE INDEX IF NOT EXISTS idx_packages_type ON Packages(VrstaPaketa);
+                        CREATE INDEX IF NOT EXISTS idx_packages_destination ON Packages(Destinacija);
+                      ";
+
+                await ExecuteNonQueryAsync(sql);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating Packages table: {ex.Message}");
+            }
         }
 
         /// <summary>

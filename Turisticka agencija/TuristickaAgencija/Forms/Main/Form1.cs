@@ -268,19 +268,20 @@ namespace TuristickaAgencija
             };
 
             // Ručni backup
-            btnBackupNow.Click += (_, __) =>
+            btnBackupNow.Click += async (_, __) =>
             {
                 try
                 {
                     Directory.CreateDirectory(txtBackupDir.Text);
 
-                    // Re-init backup servisa sa izabranim direktorijumom
                     AppServices.InitializeBackup(
                         GetConnectionStringOrThrow(),
                         new BackupConfig { BackupDirectory = txtBackupDir.Text }
                     );
 
-                    AppServices.Backup.BackupNow();
+                    // Run on background to avoid UI freeze
+                    await Task.Run(() => AppServices.Backup.BackupNow());
+
                     MessageBox.Show("Backup završen.");
                     UpdateStatusBar("Backup završen.");
                 }

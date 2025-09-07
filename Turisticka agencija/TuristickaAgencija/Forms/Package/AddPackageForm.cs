@@ -17,7 +17,7 @@ namespace TuristickaAgencija.Forms
         public Package? Package { get; private set; }
 
         private readonly bool _isEditMode;
-        private readonly ITravelAgencyFacade? _facade;                 // NOVO: može preko facade
+        private readonly ITravelAgencyFacade? _facade;                 // Koristi se za učitavanje destinacija (opciono)
         private readonly DestinationRepository? _destinationRepository; // fallback: repo
 
         // 1) Stari ctor (kompatibilnost) – koristi repo
@@ -39,7 +39,7 @@ namespace TuristickaAgencija.Forms
                 LoadPackageData();
         }
 
-        // 2) Novi ctor – koristi facade
+        // 2) Novi ctor – koristi facade (za učitavanje destinacija)
         public AddPackageForm(ITravelAgencyFacade facade, Package? package = null)
         {
             InitializeComponent();
@@ -119,14 +119,10 @@ namespace TuristickaAgencija.Forms
                 if (_isEditMode && Package != null)
                 {
                     UpdatePackageData();
-                    if (_facade != null)
-                        Package = await _facade.UpdatePackageAsync(Package);
                 }
                 else
                 {
                     CreateNewPackage();
-                    if (_facade != null && Package != null)
-                        Package = await _facade.AddPackageAsync(Package);
                 }
 
                 DialogResult = DialogResult.OK;

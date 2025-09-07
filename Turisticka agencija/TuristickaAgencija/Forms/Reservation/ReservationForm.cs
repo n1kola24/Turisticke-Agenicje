@@ -1,16 +1,19 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Forms;
+using System.Diagnostics;
 using TuristickaAgencija.Models;
 using TuristickaAgencija.Patterns;
 using TuristickaAgencija.Patterns.Facade;
-using TuristickaAgencija.DataAccess;
 
 namespace TuristickaAgencija.Forms
 {
     /// <summary>
     /// Form za upravljanje rezervacijama (preko ITravelAgencyFacade).
-    /// Za Cancel/Delete koristi se Command pattern (Undo/Redo) – trenutno putem lokalnog ReservationRepository
-    /// samo za potrebe postojećih komandi, sve ostalo ide preko Facade-a.
+    /// Za Cancel/Delete koristi se Command pattern (Undo/Redo) preko ReservationCommandManager-a i facade-a.
     /// </summary>
     public partial class ReservationForm : Form, INotificationObserver<Notification>
     {
@@ -50,6 +53,23 @@ namespace TuristickaAgencija.Forms
                 var reservations = await _facade.GetAllReservationsAsync();
                 _reservations = reservations.ToList();
 
+                // Debug log svake rezervacije (zadržano iz vaših izmena)
+                Debug.WriteLine("Reservations loaded:");
+                foreach (var reservation in _reservations)
+                {
+                    Debug.WriteLine(
+                        $"ID: {reservation.Id}, " +
+                        $"Client: {reservation.ClientName}, " +
+                        $"Package: {reservation.PackageName}, " +
+                        $"Destination: {reservation.PackageDestination}, " +
+                        $"Date: {reservation.DatumRezervacije}, " +
+                        $"TravelDate: {reservation.DatumPutovanja}, " +
+                        $"Passengers: {reservation.BrojPutnika}, " +
+                        $"Total Price: {reservation.UkupnaCena}, " +
+                        $"Status: {reservation.Status}"
+                    );
+                }
+
                 RefreshReservationList();
                 UpdateStatusMessage($"Učitano je {_reservations.Count} rezervacija iz baze podataka.");
             }
@@ -84,7 +104,7 @@ namespace TuristickaAgencija.Forms
                 if (dataGridViewReservations.Columns["DatumRezervacije"] is DataGridViewColumn datumColumn)
                     datumColumn.DefaultCellStyle.Format = "dd.MM.yyyy HH:mm";
 
-                // sakrij nepotrebna polja
+                // HEAD prioritet: centralizovano sakrij nepotrebna polja
                 string[] hide =
                 {
                     "ClientId","PackageId","Client","Package","Packages","Napomene","DatumPutovanja",
@@ -105,18 +125,35 @@ namespace TuristickaAgencija.Forms
                 {
                     if (addForm.ShowDialog() == DialogResult.OK)
                     {
-                        // AddReservationForm je već snimila preko facade-a
-                        LoadReservations();
-
+                        // Forma je već snimila preko facade-a i izložila kreirani model
                         var saved = addForm.Reservation;
                         if (saved != null)
                         {
-                            _notificationService.SendNotification(
-                                NotificationType.ReservationCreated,
-                                $"Nova rezervacija #{saved.Id} je kreirana.",
-                                saved);
+                            // Upis u istoriju: komanda koja beleži već izvršenu ADD operaciju
+                            var cmd = new RecordAddReservationCommand(_facade, saved);
+                            var tracked = await _commandManager.ExecuteCommandAsync(cmd);
 
-                            UpdateStatusMessage($"Rezervacija #{saved.Id} je uspešno kreirana.");
+                            LoadReservations();
+
+                            if (tracked)
+                            {
+                                _notificationService.SendNotification(
+                                    NotificationType.ReservationCreated,
+                                    $"Nova rezervacija #{saved.Id} je kreirana.",
+                                    saved);
+
+                                UpdateStatusMessage($"Rezervacija #{saved.Id} je uspešno kreirana. (Undo dostupan)");
+                                UpdateUndoRedoButtons();
+                            }
+                            else
+                            {
+                                UpdateStatusMessage($"Rezervacija #{saved.Id} je kreirana, ali nije zabeležena za Undo.");
+                            }
+                        }
+                        else
+                        {
+                            // Fallback ako forma nije setovala Reservation
+                            LoadReservations();
                         }
                     }
                 }
@@ -184,7 +221,7 @@ namespace TuristickaAgencija.Forms
                 {
                     try
                     {
-                        // Command pattern (Undo/Redo)
+                        // Command pattern (Undo/Redo) preko facade-a
                         var cancelCommand = new CancelReservationCommand(_facade, selected, "Otkazano od strane korisnika");
                         var success = await _commandManager.ExecuteCommandAsync(cancelCommand);
 
@@ -225,7 +262,7 @@ namespace TuristickaAgencija.Forms
             if (dataGridViewReservations.CurrentRow?.DataBoundItem is Reservation selected)
             {
                 var result = MessageBox.Show(
-                    $"Da li ste sigurni da želite da obrišete rezervaciju #{selected.Id}?\n\nOVA AKCIJA SE NE MOŽE PONIŠTITI!\n\nKlijent: {selected.ClientName}\nPaket: {selected.PackageName}",
+                    $"Da li ste sigurni da želite da obrišete rezervaciju #{selected.Id}?\n\nKlijent: {selected.ClientName}\nPaket: {selected.PackageName}",
                     "Potvrda brisanja",
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Warning);
@@ -234,7 +271,7 @@ namespace TuristickaAgencija.Forms
                 {
                     try
                     {
-                        // Command pattern (Undo/Redo)
+                        // Command pattern (Undo/Redo) preko facade-a
                         var deleteCommand = new RemoveReservationCommand(_facade, selected);
                         var success = await _commandManager.ExecuteCommandAsync(deleteCommand);
 

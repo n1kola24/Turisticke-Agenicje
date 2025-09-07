@@ -2,197 +2,233 @@ namespace TuristickaAgencija.Forms
 {
     partial class AddPackageForm
     {
-        private System.ComponentModel.IContainer? components = null;
+        private System.ComponentModel.IContainer components = null;
 
-        private Label lblNaziv = null!;
-        private TextBox txtNaziv = null!;
-        private Label lblCena = null!;
-        private NumericUpDown nudCena = null!;
-        private Label lblVrstaPaketa = null!;
-        private ComboBox cmbVrstaPaketa = null!;
-        private Label lblOpis = null!;
-        private TextBox txtOpis = null!;
-        private Label lblDestinacija = null!;
-        private ComboBox cmbDestinacija = null!;
-        
-        private Label lblTipPrevoza = null!;
-        private ComboBox cmbTipPrevoza = null!;
-        private Label lblBrojDana = null!;
-        private NumericUpDown nudBrojDana = null!;
-        private Button btnSave = null!;
-        private Button btnCancel = null!;
+        private System.Windows.Forms.Label labelNaziv;
+        private System.Windows.Forms.TextBox txtNaziv;
+        private System.Windows.Forms.Label labelCena;
+        private System.Windows.Forms.NumericUpDown nudCena;
+        private System.Windows.Forms.Label labelVrstaPaketa;
+        private System.Windows.Forms.ComboBox cmbVrstaPaketa;
+        private System.Windows.Forms.Label labelOpis;
+        private System.Windows.Forms.TextBox txtOpis;
+        private System.Windows.Forms.Label labelDestinacija;
+        private System.Windows.Forms.ComboBox cmbDestinacija; // CHANGED: use ComboBox instead of TextBox
+        private System.Windows.Forms.Label labelTipPrevoza;
+        private System.Windows.Forms.ComboBox cmbTipPrevoza;
+        private System.Windows.Forms.Label labelBrojDana;
+        private System.Windows.Forms.NumericUpDown nudBrojDana;
+        private System.Windows.Forms.Button btnSave;
+        private System.Windows.Forms.Button btnCancel;
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing && components != null) components.Dispose();
+            if (disposing && (components != null))
+            {
+                components.Dispose();
+            }
             base.Dispose(disposing);
         }
 
         private void InitializeComponent()
         {
-            components = new System.ComponentModel.Container();
-
-            lblNaziv = new Label();
-            txtNaziv = new TextBox();
-            lblCena = new Label();
-            nudCena = new NumericUpDown();
-            lblVrstaPaketa = new Label();
-            cmbVrstaPaketa = new ComboBox();
-            lblOpis = new Label();
-            txtOpis = new TextBox();
-            lblDestinacija = new Label();
-            cmbDestinacija = new ComboBox();
-            
-            lblTipPrevoza = new Label();
-            cmbTipPrevoza = new ComboBox();
-            lblBrojDana = new Label();
-            nudBrojDana = new NumericUpDown();
-            btnSave = new Button();
-            btnCancel = new Button();
-
-            ((System.ComponentModel.ISupportInitialize)nudCena).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)nudBrojDana).BeginInit();
-            SuspendLayout();
-
-            // lblNaziv
-            lblNaziv.Location = new Point(30, 10);
-            lblNaziv.Size = new Size(100, 20);
-            lblNaziv.Text = "📦 Naziv paketa:";
-            lblNaziv.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblNaziv.ForeColor = Color.FromArgb(52, 73, 94);
-
+            this.labelNaziv = new System.Windows.Forms.Label();
+            this.txtNaziv = new System.Windows.Forms.TextBox();
+            this.labelCena = new System.Windows.Forms.Label();
+            this.nudCena = new System.Windows.Forms.NumericUpDown();
+            this.labelVrstaPaketa = new System.Windows.Forms.Label();
+            this.cmbVrstaPaketa = new System.Windows.Forms.ComboBox();
+            this.labelOpis = new System.Windows.Forms.Label();
+            this.txtOpis = new System.Windows.Forms.TextBox();
+            this.labelDestinacija = new System.Windows.Forms.Label();
+            this.cmbDestinacija = new System.Windows.Forms.ComboBox();
+            this.labelTipPrevoza = new System.Windows.Forms.Label();
+            this.cmbTipPrevoza = new System.Windows.Forms.ComboBox();
+            this.labelBrojDana = new System.Windows.Forms.Label();
+            this.nudBrojDana = new System.Windows.Forms.NumericUpDown();
+            this.btnSave = new System.Windows.Forms.Button();
+            this.btnCancel = new System.Windows.Forms.Button();
+            ((System.ComponentModel.ISupportInitialize)(this.nudCena)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudBrojDana)).BeginInit();
+            this.SuspendLayout();
+            // 
+            // labelNaziv
+            // 
+            this.labelNaziv.AutoSize = true;
+            this.labelNaziv.Location = new System.Drawing.Point(30, 30);
+            this.labelNaziv.Name = "labelNaziv";
+            this.labelNaziv.Size = new System.Drawing.Size(67, 13);
+            this.labelNaziv.TabIndex = 0;
+            this.labelNaziv.Text = "Naziv paketa:";
+            // 
             // txtNaziv
-            txtNaziv.Location = new Point(30, 30);
-            txtNaziv.Size = new Size(260, 25);
-            txtNaziv.PlaceholderText = "Unesite naziv paketa";
-            txtNaziv.Font = new Font("Segoe UI", 9F);
-            txtNaziv.BorderStyle = BorderStyle.FixedSingle;
-
-            // lblCena
-            lblCena.Location = new Point(30, 60);
-            lblCena.Size = new Size(100, 20);
-            lblCena.Text = "💰 Cena (RSD):";
-            lblCena.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblCena.ForeColor = Color.FromArgb(52, 73, 94);
-
+            // 
+            this.txtNaziv.Location = new System.Drawing.Point(150, 27);
+            this.txtNaziv.Name = "txtNaziv";
+            this.txtNaziv.Size = new System.Drawing.Size(300, 20);
+            this.txtNaziv.TabIndex = 1;
+            // 
+            // labelCena
+            // 
+            this.labelCena.AutoSize = true;
+            this.labelCena.Location = new System.Drawing.Point(30, 60);
+            this.labelCena.Name = "labelCena";
+            this.labelCena.Size = new System.Drawing.Size(62, 13);
+            this.labelCena.TabIndex = 2;
+            this.labelCena.Text = "Cena (RSD):";
+            // 
             // nudCena
-            nudCena.Location = new Point(30, 80);
-            nudCena.Size = new Size(120, 25);
-            nudCena.DecimalPlaces = 2;
-            nudCena.Maximum = 100000000;
-            nudCena.Font = new Font("Segoe UI", 9F);
-            nudCena.BorderStyle = BorderStyle.FixedSingle;
-
-            // lblVrstaPaketa
-            lblVrstaPaketa.Location = new Point(30, 110);
-            lblVrstaPaketa.Size = new Size(100, 20);
-            lblVrstaPaketa.Text = "🏷️ Vrsta paketa:";
-            lblVrstaPaketa.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblVrstaPaketa.ForeColor = Color.FromArgb(52, 73, 94);
-
+            // 
+            this.nudCena.DecimalPlaces = 2;
+            this.nudCena.Location = new System.Drawing.Point(150, 58);
+            this.nudCena.Maximum = new decimal(new int[] { 999999, 0, 0, 0 });
+            this.nudCena.Name = "nudCena";
+            this.nudCena.Size = new System.Drawing.Size(120, 20);
+            this.nudCena.TabIndex = 3;
+            this.nudCena.ThousandsSeparator = true;
+            // 
+            // labelVrstaPaketa
+            // 
+            this.labelVrstaPaketa.AutoSize = true;
+            this.labelVrstaPaketa.Location = new System.Drawing.Point(30, 90);
+            this.labelVrstaPaketa.Name = "labelVrstaPaketa";
+            this.labelVrstaPaketa.Size = new System.Drawing.Size(67, 13);
+            this.labelVrstaPaketa.TabIndex = 4;
+            this.labelVrstaPaketa.Text = "Vrsta paketa:";
+            // 
             // cmbVrstaPaketa
-            cmbVrstaPaketa.Location = new Point(30, 130);
-            cmbVrstaPaketa.Size = new Size(260, 25);
-            cmbVrstaPaketa.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbVrstaPaketa.Items.AddRange(new object[] { "🏖️ More", "🏔️ Planine", "🚌 Ekskurzija", "🚢 Krstarenje" });
-            cmbVrstaPaketa.Font = new Font("Segoe UI", 9F);
-
-            // lblOpis
-            lblOpis.Location = new Point(30, 160);
-            lblOpis.Size = new Size(100, 20);
-            lblOpis.Text = "📝 Opis:";
-            lblOpis.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblOpis.ForeColor = Color.FromArgb(52, 73, 94);
-
+            // 
+            this.cmbVrstaPaketa.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbVrstaPaketa.FormattingEnabled = true;
+            this.cmbVrstaPaketa.Items.AddRange(new object[] { "More", "Planine", "Ekskurzija", "Krstarenje" });
+            this.cmbVrstaPaketa.Location = new System.Drawing.Point(150, 87);
+            this.cmbVrstaPaketa.Name = "cmbVrstaPaketa";
+            this.cmbVrstaPaketa.Size = new System.Drawing.Size(150, 21);
+            this.cmbVrstaPaketa.TabIndex = 5;
+            // 
+            // labelOpis
+            // 
+            this.labelOpis.AutoSize = true;
+            this.labelOpis.Location = new System.Drawing.Point(30, 120);
+            this.labelOpis.Name = "labelOpis";
+            this.labelOpis.Size = new System.Drawing.Size(31, 13);
+            this.labelOpis.TabIndex = 6;
+            this.labelOpis.Text = "Opis:";
+            // 
             // txtOpis
-            txtOpis.Location = new Point(30, 180);
-            txtOpis.Size = new Size(260, 60);
-            txtOpis.Multiline = true;
-            txtOpis.PlaceholderText = "Unesite opis paketa (opciono)";
-            txtOpis.Font = new Font("Segoe UI", 9F);
-            txtOpis.BorderStyle = BorderStyle.FixedSingle;
-
-            // lblDestinacija
-            lblDestinacija.Location = new Point(30, 250);
-            lblDestinacija.Size = new Size(100, 20);
-            lblDestinacija.Text = "🌍 Destinacija:";
-            lblDestinacija.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblDestinacija.ForeColor = Color.FromArgb(52, 73, 94);
-
+            // 
+            this.txtOpis.Location = new System.Drawing.Point(150, 117);
+            this.txtOpis.Multiline = true;
+            this.txtOpis.Name = "txtOpis";
+            this.txtOpis.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.txtOpis.Size = new System.Drawing.Size(300, 80);
+            this.txtOpis.TabIndex = 7;
+            // 
+            // labelDestinacija
+            // 
+            this.labelDestinacija.AutoSize = true;
+            this.labelDestinacija.Location = new System.Drawing.Point(30, 210);
+            this.labelDestinacija.Name = "labelDestinacija";
+            this.labelDestinacija.Size = new System.Drawing.Size(62, 13);
+            this.labelDestinacija.TabIndex = 8;
+            this.labelDestinacija.Text = "Destinacija:";
+            // 
             // cmbDestinacija
-            cmbDestinacija.Location = new Point(30, 270);
-            cmbDestinacija.Size = new Size(260, 25);
-            cmbDestinacija.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbDestinacija.Font = new Font("Segoe UI", 9F);
-            
-
-            
-
-            // lblTipPrevoza
-            lblTipPrevoza.Location = new Point(30, 330);
-            lblTipPrevoza.Size = new Size(100, 20);
-            lblTipPrevoza.Text = "🚗 Tip prevoza:";
-            lblTipPrevoza.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblTipPrevoza.ForeColor = Color.FromArgb(52, 73, 94);
-
+            // 
+            this.cmbDestinacija.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbDestinacija.FormattingEnabled = true;
+            this.cmbDestinacija.Location = new System.Drawing.Point(150, 207);
+            this.cmbDestinacija.Name = "cmbDestinacija";
+            this.cmbDestinacija.Size = new System.Drawing.Size(200, 21);
+            this.cmbDestinacija.TabIndex = 9;
+            // 
+            // labelTipPrevoza
+            // 
+            this.labelTipPrevoza.AutoSize = true;
+            this.labelTipPrevoza.Location = new System.Drawing.Point(30, 240);
+            this.labelTipPrevoza.Name = "labelTipPrevoza";
+            this.labelTipPrevoza.Size = new System.Drawing.Size(67, 13);
+            this.labelTipPrevoza.TabIndex = 10;
+            this.labelTipPrevoza.Text = "Tip prevoza:";
+            // 
             // cmbTipPrevoza
-            cmbTipPrevoza.Location = new Point(30, 350);
-            cmbTipPrevoza.Size = new Size(260, 25);
-            cmbTipPrevoza.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbTipPrevoza.Items.AddRange(new object[] { "🚌 Autobus", "✈️ Avion", "🚢 Brod", "🚗 Vlastiti prevoz" });
-            cmbTipPrevoza.Font = new Font("Segoe UI", 9F);
-
-            // lblBrojDana
-            lblBrojDana.Location = new Point(30, 380);
-            lblBrojDana.Size = new Size(100, 20);
-            lblBrojDana.Text = "📅 Broj dana:";
-            lblBrojDana.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            lblBrojDana.ForeColor = Color.FromArgb(52, 73, 94);
-
+            // 
+            this.cmbTipPrevoza.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbTipPrevoza.FormattingEnabled = true;
+            this.cmbTipPrevoza.Items.AddRange(new object[] { "Autobus", "Avion", "Voz", "Automobil", "Brod" });
+            this.cmbTipPrevoza.Location = new System.Drawing.Point(150, 237);
+            this.cmbTipPrevoza.Name = "cmbTipPrevoza";
+            this.cmbTipPrevoza.Size = new System.Drawing.Size(150, 21);
+            this.cmbTipPrevoza.TabIndex = 11;
+            // 
+            // labelBrojDana
+            // 
+            this.labelBrojDana.AutoSize = true;
+            this.labelBrojDana.Location = new System.Drawing.Point(30, 270);
+            this.labelBrojDana.Name = "labelBrojDana";
+            this.labelBrojDana.Size = new System.Drawing.Size(57, 13);
+            this.labelBrojDana.TabIndex = 12;
+            this.labelBrojDana.Text = "Broj dana:";
+            // 
             // nudBrojDana
-            nudBrojDana.Location = new Point(30, 400);
-            nudBrojDana.Size = new Size(120, 25);
-            nudBrojDana.Maximum = 365;
-            nudBrojDana.Font = new Font("Segoe UI", 9F);
-            nudBrojDana.BorderStyle = BorderStyle.FixedSingle;
-
+            // 
+            this.nudBrojDana.Location = new System.Drawing.Point(150, 268);
+            this.nudBrojDana.Maximum = new decimal(new int[] { 365, 0, 0, 0 });
+            this.nudBrojDana.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
+            this.nudBrojDana.Name = "nudBrojDana";
+            this.nudBrojDana.Size = new System.Drawing.Size(80, 20);
+            this.nudBrojDana.TabIndex = 13;
+            this.nudBrojDana.Value = new decimal(new int[] { 7, 0, 0, 0 });
+            // 
             // btnSave
-            btnSave.Location = new Point(30, 450);
-            btnSave.Size = new Size(120, 35);
-            btnSave.Text = "💾 Sačuvaj";
-            btnSave.FlatStyle = FlatStyle.Flat;
-            btnSave.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            btnSave.Click += btnSave_Click;
-
+            // 
+            this.btnSave.Location = new System.Drawing.Point(250, 330);
+            this.btnSave.Name = "btnSave";
+            this.btnSave.Size = new System.Drawing.Size(90, 30);
+            this.btnSave.TabIndex = 14;
+            this.btnSave.Text = "Sačuvaj";
+            this.btnSave.UseVisualStyleBackColor = true;
+            this.btnSave.Click += new System.EventHandler(this.btnSave_Click);
+            // 
             // btnCancel
-            btnCancel.Location = new Point(170, 450);
-            btnCancel.Size = new Size(120, 35);
-            btnCancel.Text = "❌ Otkaži";
-            btnCancel.FlatStyle = FlatStyle.Flat;
-            btnCancel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            btnCancel.Click += btnCancel_Click;
-
+            // 
+            this.btnCancel.Location = new System.Drawing.Point(360, 330);
+            this.btnCancel.Name = "btnCancel";
+            this.btnCancel.Size = new System.Drawing.Size(90, 30);
+            this.btnCancel.TabIndex = 15;
+            this.btnCancel.Text = "Otkaži";
+            this.btnCancel.UseVisualStyleBackColor = true;
+            this.btnCancel.Click += new System.EventHandler(this.btnCancel_Click);
+            // 
             // AddPackageForm
-            AutoScaleDimensions = new SizeF(7F, 15F);
-            AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(330, 540);
-            Controls.AddRange(new Control[]
-            {
-                lblNaziv, txtNaziv, lblCena, nudCena, lblVrstaPaketa, cmbVrstaPaketa, 
-                lblOpis, txtOpis, lblDestinacija, cmbDestinacija, 
-                lblTipPrevoza, cmbTipPrevoza, lblBrojDana, nudBrojDana, btnSave, btnCancel
-            });
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
-            MinimizeBox = false;
-            StartPosition = FormStartPosition.CenterParent;
-            Text = "✈️ Dodaj paket";
-            BackColor = Color.FromArgb(248, 249, 250);
-
-            ((System.ComponentModel.ISupportInitialize)nudCena).EndInit();
-            ((System.ComponentModel.ISupportInitialize)nudBrojDana).EndInit();
-            ResumeLayout(false);
-            PerformLayout();
+            // 
+            this.AcceptButton = this.btnSave;
+            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.CancelButton = this.btnCancel;
+            this.ClientSize = new System.Drawing.Size(500, 500);
+            this.Controls.Add(this.btnCancel);
+            this.Controls.Add(this.btnSave);
+            this.Controls.Add(this.nudBrojDana);
+            this.Controls.Add(this.labelBrojDana);
+            this.Controls.Add(this.cmbTipPrevoza);
+            this.Controls.Add(this.labelTipPrevoza);
+            this.Controls.Add(this.cmbDestinacija);
+            this.Controls.Add(this.labelDestinacija);
+            this.Controls.Add(this.txtOpis);
+            this.Controls.Add(this.labelOpis);
+            this.Controls.Add(this.cmbVrstaPaketa);
+            this.Controls.Add(this.labelVrstaPaketa);
+            this.Controls.Add(this.nudCena);
+            this.Controls.Add(this.labelCena);
+            this.Controls.Add(this.txtNaziv);
+            this.Controls.Add(this.labelNaziv);
+            this.Name = "AddPackageForm";
+            this.Text = "Dodaj paket";
+            ((System.ComponentModel.ISupportInitialize)(this.nudCena)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudBrojDana)).EndInit();
+            this.ResumeLayout(false);
+            this.PerformLayout();
         }
     }
 }
