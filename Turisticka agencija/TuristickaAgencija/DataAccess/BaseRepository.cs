@@ -4,10 +4,6 @@ using TuristickaAgencija.Patterns;
 using TuristickaAgencija.Patterns.ObserverBackup;
 namespace TuristickaAgencija.DataAccess
 {
-    /// <summary>
-    /// Bazna implementacija Repository paterna
-    /// </summary>
-    /// <typeparam name="T">Entity tip</typeparam>
     public abstract class BaseRepository<T> : IRepository<T> where T : class
     {
         protected readonly IDatabaseConnection _dbConnection;
@@ -61,14 +57,8 @@ namespace TuristickaAgencija.DataAccess
             return items.Any();
         }
 
-        /// <summary>
-        /// Kreira tabelu ako ne postoji
-        /// </summary>
         protected abstract Task CreateTableIfNotExistsAsync();
 
-        /// <summary>
-        /// Izvršava SQL komandu (INSERT/UPDATE/DELETE)
-        /// </summary>
         protected async Task<int> ExecuteNonQueryAsync(string sql, Dictionary<string, object>? parameters = null)
         {
             var connection = await _dbConnection.GetConnectionAsync(); // ne disposujemo konekciju
@@ -109,9 +99,6 @@ namespace TuristickaAgencija.DataAccess
             return affected;
         }
 
-        /// <summary>
-        /// Izvršava SQL query i vraća rezultate kao listu dictionary redova
-        /// </summary>
         protected async Task<IEnumerable<Dictionary<string, object>>> ExecuteQueryAsync(string sql, Dictionary<string, object>? parameters = null)
         {
             var results = new List<Dictionary<string, object>>();
@@ -145,9 +132,6 @@ namespace TuristickaAgencija.DataAccess
             return results;
         }
 
-        /// <summary>
-        /// INSERT + get new ID u okviru ISTE konekcije (radi i za SQLite i za MySQL)
-        /// </summary>
         protected async Task<int> ExecuteInsertAndGetIdAsync(string insertSql, Dictionary<string, object>? parameters = null)
         {
             using var connection = await _dbConnection.GetConnectionAsync();
@@ -177,9 +161,6 @@ namespace TuristickaAgencija.DataAccess
             return Convert.ToInt32(scalar);
         }
 
-        /// <summary>
-        /// Vraća SQL parameter prefix za trenutnu bazu
-        /// </summary>
         protected string GetParameterPrefix()
         {
             return _dbConnection.DatabaseType switch

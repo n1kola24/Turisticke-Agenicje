@@ -3,9 +3,6 @@ using TuristickaAgencija.Packages;
 
 namespace TuristickaAgencija.Patterns.Memento.PackageMemento
 {
-    /// <summary>
-    /// Memento klasa za AranzmanZaPlanine
-    /// </summary>
     public class MountainPackageMemento : PackageMemento
     {
         public string VrstaSmestaja { get; }

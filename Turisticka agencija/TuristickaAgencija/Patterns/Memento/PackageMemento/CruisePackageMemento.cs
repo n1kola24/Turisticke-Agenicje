@@ -3,9 +3,6 @@ using TuristickaAgencija.Packages;
 
 namespace TuristickaAgencija.Patterns.Memento.PackageMemento
 {
-    /// <summary>
-    /// Memento klasa za Krstarenje
-    /// </summary>
     public class CruisePackageMemento : PackageMemento
     {
         public string Brod { get; }

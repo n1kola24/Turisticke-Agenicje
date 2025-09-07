@@ -3,9 +3,6 @@ using System.Threading.Tasks;
 
 namespace TuristickaAgencija.Patterns
 {
-    /// <summary>
-    /// Command manager for managing client-related commands.
-    /// </summary>
     public class ClientCommandManager
     {
         private readonly Stack<ICommand> _undoStack;

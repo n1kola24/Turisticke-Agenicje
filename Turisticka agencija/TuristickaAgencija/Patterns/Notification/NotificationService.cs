@@ -1,8 +1,5 @@
 namespace TuristickaAgencija.Patterns
 {
-    /// <summary>
-    /// Singleton service za notifikacije - kombinuje Singleton i Observer pattern
-    /// </summary>
     public sealed class NotificationService : INotificationSubject<Notification>
     {
         private static readonly object _lock = new object();
@@ -66,23 +63,14 @@ namespace TuristickaAgencija.Patterns
             }
         }
 
-        /// <summary>
-        /// Kreira i šalje notifikaciju
-        /// </summary>
         public void SendNotification(NotificationType type, string message, object? data = null)
         {
             var notification = new Notification(type, message, data);
             Notify(notification);
         }
 
-        /// <summary>
-        /// Broj registrovanih observera
-        /// </summary>
         public int ObserverCount => _observers.Count;
 
-        /// <summary>
-        /// Uklanja sve observere
-        /// </summary>
         public void ClearObservers()
         {
             _observers.Clear();

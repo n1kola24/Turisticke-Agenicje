@@ -6,9 +6,6 @@ using TuristickaAgencija.UI;
 
 namespace TuristickaAgencija.Forms
 {
-    /// <summary>
-    /// Form za kreiranje novog config fajla
-    /// </summary>
     public partial class CreateConfigForm : Form
     {
         [Browsable(false)]

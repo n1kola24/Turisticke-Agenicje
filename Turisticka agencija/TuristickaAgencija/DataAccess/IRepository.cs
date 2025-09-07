@@ -4,10 +4,6 @@ using System.Linq.Expressions;
 
 namespace TuristickaAgencija.DataAccess
 {
-    /// <summary>
-    /// Generic Repository pattern interface
-    /// </summary>
-    /// <typeparam name="T">Entity type</typeparam>
     public interface IRepository<T> where T : class
     {
         // Basic CRUD operations

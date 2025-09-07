@@ -2,14 +2,8 @@ using TuristickaAgencija.Patterns;
 
 namespace TuristickaAgencija.DataAccess
 {
-    /// <summary>
-    /// Klasa za inicijalizaciju baze podataka - kreira sve tabele i ubacuje test podatke
-    /// </summary>
     public static class DatabaseInitializer
     {
-        /// <summary>
-        /// Kreira sve potrebne tabele u bazi podataka
-        /// </summary>
         public static async Task InitializeDatabaseAsync()
         {
             try

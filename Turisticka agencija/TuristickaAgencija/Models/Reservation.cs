@@ -4,9 +4,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace TuristickaAgencija.Models
 {
-    /// <summary>
-    /// Model klasa za rezervaciju paketa
-    /// </summary>
     public class Reservation
     {
         [Key]
@@ -81,9 +78,6 @@ namespace TuristickaAgencija.Models
         public decimal PackagePrice { get; set; }
     }
 
-    /// <summary>
-    /// Enumeracija za status rezervacije
-    /// </summary>
     public enum ReservationStatus
     {
         Aktivna,

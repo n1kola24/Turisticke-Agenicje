@@ -11,10 +11,6 @@ using TuristickaAgencija.Patterns.Decorator;
 
 namespace TuristickaAgencija.Forms
 {
-    /// <summary>
-    /// Dodavanje/izmena rezervacije – isti vizuelni stil kao Client/Package forme.
-    /// Tema (dark/light) ide preko dekoratora: ThemeManager.Instance.ApplyCurrentTheme(this)
-    /// </summary>
     public partial class AddReservationForm : Form
     {
         [Browsable(false)]
@@ -93,7 +89,6 @@ namespace TuristickaAgencija.Forms
             nudBrojPutnika.ValueChanged     += (_, __) => { CalculateTotalPrice(); };
         }
 
-        /// <summary>Responsivno poravnanje – kao na ClientForm/PackageForm.</summary>
         private void ArrangeLayout()
         {
             int mx = 16;          // spoljne margine

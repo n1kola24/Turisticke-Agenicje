@@ -3,9 +3,6 @@ using TuristickaAgencija.Packages;
 
 namespace TuristickaAgencija.Patterns.Memento.PackageMemento
 {
-    /// <summary>
-    /// Memento klasa za AranzmanZaMore
-    /// </summary>
     public class SeaPackageMemento : PackageMemento
     {
         public string VrstaSmestaja { get; }

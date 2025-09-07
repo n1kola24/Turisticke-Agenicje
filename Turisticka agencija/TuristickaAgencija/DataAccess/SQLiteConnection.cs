@@ -3,9 +3,6 @@ using Microsoft.Data.Sqlite;
 
 namespace TuristickaAgencija.DataAccess
 {
-    /// <summary>
-    /// SQLite implementation of database connection - Bridge pattern
-    /// </summary>
     public class SQLiteDatabaseConnection : IDatabaseConnection
     {
         private SqliteConnection? _connection;

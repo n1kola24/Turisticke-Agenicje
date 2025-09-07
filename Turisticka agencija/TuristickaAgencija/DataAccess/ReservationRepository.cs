@@ -3,9 +3,6 @@ using TuristickaAgencija.Models;
 
 namespace TuristickaAgencija.DataAccess
 {
-    /// <summary>
-    /// Repository implementacija za Reservation model
-    /// </summary>
     public class ReservationRepository : BaseRepository<Reservation>
     {
         public ReservationRepository(IDatabaseConnection dbConnection) 
@@ -224,9 +221,6 @@ namespace TuristickaAgencija.DataAccess
             }
         }
 
-        /// <summary>
-        /// Dobija sve rezervacije za određenog klijenta
-        /// </summary>
         public async Task<IEnumerable<Reservation>> GetByClientIdAsync(int clientId)
         {
             try
@@ -251,9 +245,6 @@ namespace TuristickaAgencija.DataAccess
             }
         }
 
-        /// <summary>
-        /// Dobija sve rezervacije za određeni paket
-        /// </summary>
         public async Task<IEnumerable<Reservation>> GetByPackageIdAsync(int packageId)
         {
             try
@@ -278,9 +269,6 @@ namespace TuristickaAgencija.DataAccess
             }
         }
 
-        /// <summary>
-        /// Pretražuje rezervacije po različitim kriterijumima
-        /// </summary>
         public async Task<IEnumerable<Reservation>> SearchAsync(string searchTerm)
         {
             try
@@ -312,9 +300,6 @@ namespace TuristickaAgencija.DataAccess
             }
         }
 
-        /// <summary>
-        /// Dobija rezervacije po statusu
-        /// </summary>
         public async Task<IEnumerable<Reservation>> GetByStatusAsync(string status)
         {
             try
@@ -339,9 +324,6 @@ namespace TuristickaAgencija.DataAccess
             }
         }
 
-        /// <summary>
-        /// Otkazuje rezervaciju (menja status)
-        /// </summary>
         public async Task<bool> CancelReservationAsync(int reservationId)
         {
             try

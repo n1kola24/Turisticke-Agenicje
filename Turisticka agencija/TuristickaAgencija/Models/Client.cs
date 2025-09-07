@@ -3,9 +3,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace TuristickaAgencija.Models
 {
-    /// <summary>
-    /// Model klasa za klijenta turističke agencije
-    /// </summary>
     public class Client
     {
         [Key]

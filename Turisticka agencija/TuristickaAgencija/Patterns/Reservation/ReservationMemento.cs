@@ -2,9 +2,6 @@ using TuristickaAgencija.Models;
 
 namespace TuristickaAgencija.Patterns.Memento
 {
-    /// <summary>
-    /// Memento klasa za Reservation objekat
-    /// </summary>
     public class ReservationMemento : IMemento<Reservation>
     {
         public int Id { get; }

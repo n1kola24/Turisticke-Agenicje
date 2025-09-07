@@ -2,9 +2,6 @@ using TuristickaAgencija.Models;
 
 namespace TuristickaAgencija.Patterns.Memento.PackageMemento
 {
-    /// <summary>
-    /// Bazna apstraktna klasa za sve Package memento objekte
-    /// </summary>
     public abstract class PackageMemento : IMemento<Package>
     {
         public int Id { get; }
@@ -33,10 +30,6 @@ namespace TuristickaAgencija.Patterns.Memento.PackageMemento
             Aktivan = aktivan;
         }
 
-        /// <summary>
-        /// Apstraktna metoda za vraćanje Package objekta sa sačuvanim stanjem
-        /// </summary>
-        /// <returns>Package objekat sa vraćenim stanjem</returns>
         public abstract Package GetState();
     }
 }

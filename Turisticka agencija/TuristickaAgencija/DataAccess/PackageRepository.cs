@@ -4,9 +4,6 @@ using TuristickaAgencija.Packages;
 
 namespace TuristickaAgencija.DataAccess
 {
-    /// <summary>
-    /// Repository implementacija za Package model
-    /// </summary>
     public class PackageRepository : BaseRepository<Package>
     {
         public PackageRepository(IDatabaseConnection dbConnection) 
@@ -208,9 +205,6 @@ namespace TuristickaAgencija.DataAccess
             }
         }
 
-        /// <summary>
-        /// Traži pakete po nazivу, destinaciji ili vrsti paketa
-        /// </summary>
         public async Task<IEnumerable<Package>> SearchAsync(string searchTerm)
         {
             try
@@ -239,9 +233,6 @@ namespace TuristickaAgencija.DataAccess
             }
         }
 
-        /// <summary>
-        /// Dobija pakete po vrsti
-        /// </summary>
         public async Task<IEnumerable<Package>> GetByTypeAsync(string vrstaPaketa)
         {
             try

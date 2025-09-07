@@ -95,13 +95,9 @@ namespace TuristickaAgencija.Forms
 
         private void ArrangeLayout()
         {
-            // panelHeader je Dock=Top; panelToolbar je Dock=Top; grid je Dock=Fill; statusStrip je Dock=Bottom
-            ArrangeToolbar(); // <<< poravnaj desni deo toolbara
+            ArrangeToolbar();
         }
 
-        /// <summary>
-        /// Desna strana toolbara: [labelStatus][cmbStatus]  [labelSearch][txtSearch] poravnati u isti red i desno.
-        /// </summary>
         private void ArrangeToolbar()
         {
             int pad = 12;

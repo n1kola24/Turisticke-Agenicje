@@ -2,16 +2,8 @@ using TuristickaAgencija.DataAccess;
 
 namespace TuristickaAgencija.Patterns
 {
-    /// <summary>
-    /// Factory pattern za kreiranje database konekcija
-    /// </summary>
     public static class DatabaseConnectionFactory
     {
-        /// <summary>
-        /// Kreira odgovarajuću database konekciju na osnovu connection stringa
-        /// </summary>
-        /// <param name="connectionString">Connection string</param>
-        /// <returns>IDatabaseConnection implementacija</returns>
         public static IDatabaseConnection CreateConnection(string connectionString)
         {
             if (string.IsNullOrWhiteSpace(connectionString))
@@ -34,12 +26,6 @@ namespace TuristickaAgencija.Patterns
             return new SQLiteDatabaseConnection(connectionString);
         }
 
-        /// <summary>
-        /// Kreira database konekciju na osnovu eksplicitno specificiranog tipa
-        /// </summary>
-        /// <param name="connectionString">Connection string</param>
-        /// <param name="databaseType">Tip baze podataka</param>
-        /// <returns>IDatabaseConnection implementacija</returns>
         public static IDatabaseConnection CreateConnection(string connectionString, DatabaseType databaseType)
         {
             if (string.IsNullOrWhiteSpace(connectionString))
@@ -53,10 +39,6 @@ namespace TuristickaAgencija.Patterns
             };
         }
 
-        /// <summary>
-        /// Vraća podržane tipove baza podataka
-        /// </summary>
-        /// <returns>Lista podržanih tipova</returns>
         public static IEnumerable<DatabaseType> GetSupportedDatabaseTypes()
         {
             return new[] { DatabaseType.SQLite, DatabaseType.MySQL };

@@ -4,16 +4,8 @@ using TuristickaAgencija.Patterns.Memento.PackageMemento;
 
 namespace TuristickaAgencija.Patterns.Memento
 {
-    /// <summary>
-    /// Factory klasa za kreiranje odgovarajućih memento objekata
-    /// </summary>
     public static class MementoFactory
     {
-        /// <summary>
-        /// Kreira memento objekat za dati Package
-        /// </summary>
-        /// <param name="package">Package objekat</param>
-        /// <returns>Odgovarajući memento objekat</returns>
         public static PackageMemento.PackageMemento CreatePackageMemento(Package package)
         {
             return package switch
@@ -46,11 +38,6 @@ namespace TuristickaAgencija.Patterns.Memento
             };
         }
 
-        /// <summary>
-        /// Kreira memento objekat za dati Client
-        /// </summary>
-        /// <param name="client">Client objekat</param>
-        /// <returns>ClientMemento objekat</returns>
         public static ClientMemento CreateClientMemento(Client client)
         {
             return new ClientMemento(
@@ -58,11 +45,6 @@ namespace TuristickaAgencija.Patterns.Memento
                 client.DatumRodjenja, client.Email, client.BrojTelefona);
         }
 
-        /// <summary>
-        /// Kreira memento objekat za datu Reservation
-        /// </summary>
-        /// <param name="reservation">Reservation objekat</param>
-        /// <returns>ReservationMemento objekat</returns>
         public static ReservationMemento CreateReservationMemento(Reservation reservation)
         {
             return new ReservationMemento(

@@ -2,10 +2,6 @@ using TuristickaAgencija.DataAccess;
 
 namespace TuristickaAgencija.Patterns
 {
-    /// <summary>
-    /// Thread-Safe Lazy Singleton pattern za database konekcije
-    /// Osigurava da postoji samo jedna instanca po tipu baze
-    /// </summary>
     public sealed class DatabaseSingleton
     {
         private static readonly object _lock = new object();
@@ -26,11 +22,6 @@ namespace TuristickaAgencija.Patterns
             }
         }
 
-        /// <summary>
-        /// Thread-safe dobijanje instance database konekcije
-        /// </summary>
-        /// <param name="connectionString">Connection string za bazu</param>
-        /// <returns>Singleton instanca database konekcije</returns>
         public static IDatabaseConnection GetInstance(string connectionString)
         {
             DatabaseType dbType = DetectDatabaseType(connectionString);
@@ -61,20 +52,12 @@ namespace TuristickaAgencija.Patterns
             return Instances[dbType];
         }
 
-        /// <summary>
-        /// Lazy thread-safe dobijanje instance sa lazy inicijalizacijom
-        /// </summary>
-        /// <param name="connectionString">Connection string za bazu</param>
-        /// <returns>Lazy wrapper oko singleton instance</returns>
         public static Lazy<IDatabaseConnection> GetLazyInstance(string connectionString)
         {
             return new Lazy<IDatabaseConnection>(() => GetInstance(connectionString), 
                                                  LazyThreadSafetyMode.ExecutionAndPublication);
         }
 
-        /// <summary>
-        /// Resetuje sve singleton instance (korisno za testiranje)
-        /// </summary>
         public static void Reset()
         {
             lock (_lock)
@@ -91,25 +74,16 @@ namespace TuristickaAgencija.Patterns
             }
         }
 
-        /// <summary>
-        /// Proverava da li instanca postoji za određeni tip baze
-        /// </summary>
         public static bool HasInstance(DatabaseType dbType)
         {
             return Instances.ContainsKey(dbType);
         }
 
-        /// <summary>
-        /// Dobija sve aktivne instance
-        /// </summary>
         public static IReadOnlyDictionary<DatabaseType, IDatabaseConnection> GetAllInstances()
         {
             return Instances.AsReadOnly();
         }
 
-        /// <summary>
-        /// Detektuje tip baze na osnovu connection string-a
-        /// </summary>
         public static DatabaseType DetectDatabaseType(string connectionString)
         {
             if (string.IsNullOrWhiteSpace(connectionString))
@@ -138,9 +112,6 @@ namespace TuristickaAgencija.Patterns
         private DatabaseSingleton() { }
     }
 
-    /// <summary>
-    /// Enhanced Database Service interface
-    /// </summary>
     public interface IDatabaseService : IDisposable
     {
         IDatabaseConnection Connection { get; }
@@ -150,9 +121,6 @@ namespace TuristickaAgencija.Patterns
         void Initialize();
     }
 
-    /// <summary>
-    /// Generic Database Service implementacija
-    /// </summary>
     public class DatabaseService : IDatabaseService
     {
         private readonly Lazy<IDatabaseConnection> _lazyConnection;
@@ -201,16 +169,8 @@ namespace TuristickaAgencija.Patterns
         }
     }
 
-    /// <summary>
-    /// Factory za kreiranje Database Service-a
-    /// </summary>
     public static class DatabaseServiceFactory
     {
-        /// <summary>
-        /// Kreira database service na osnovu connection string-a
-        /// </summary>
-        /// <param name="connectionString">Connection string</param>
-        /// <returns>Database service instance</returns>
         public static IDatabaseService CreateDatabaseService(string connectionString)
         {
             if (string.IsNullOrWhiteSpace(connectionString))
@@ -229,11 +189,6 @@ namespace TuristickaAgencija.Patterns
             }
         }
 
-        /// <summary>
-        /// Kreira database service sa lazy inicijalizacijom
-        /// </summary>
-        /// <param name="connectionString">Connection string</param>
-        /// <returns>Lazy database service instance</returns>
         public static Lazy<IDatabaseService> CreateLazyDatabaseService(string connectionString)
         {
             return new Lazy<IDatabaseService>(() => CreateDatabaseService(connectionString),

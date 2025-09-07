@@ -14,7 +14,6 @@ namespace TuristickaAgencija.Patterns.Decorator
         }
 
         /// Konstruktor za ulančavanje decorator-a
-        /// <param name="decorator">Prethodni decorator u lancu</param>
         public FormDecoratorBase(IFormDecorator decorator)
         {
             _decorator = decorator;

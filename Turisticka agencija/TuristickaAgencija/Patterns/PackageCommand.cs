@@ -3,9 +3,6 @@ using TuristickaAgencija.DataAccess;
 
 namespace TuristickaAgencija.Patterns
 {
-    /// <summary>
-    /// Command Pattern - Abstract command for packages
-    /// </summary>
     public abstract class PackageCommand
     {
         protected readonly PackageRepository _packageRepository;
@@ -24,9 +21,6 @@ namespace TuristickaAgencija.Patterns
         public Package? GetPackage() => _package;
     }
 
-    /// <summary>
-    /// Command for adding a package
-    /// </summary>
     public class AddPackageCommand : PackageCommand
     {
         public AddPackageCommand(PackageRepository packageRepository, Package package)
@@ -81,9 +75,6 @@ namespace TuristickaAgencija.Patterns
         }
     }
 
-    /// <summary>
-    /// Command for removing a package
-    /// </summary>
     public class RemovePackageCommand : PackageCommand
     {
         public RemovePackageCommand(PackageRepository packageRepository, Package package)
@@ -141,9 +132,6 @@ namespace TuristickaAgencija.Patterns
         }
     }
 
-    /// <summary>
-    /// Command for updating a package
-    /// </summary>
     public class UpdatePackageCommand : PackageCommand
     {
         private readonly Package _updatedPackage;
@@ -206,9 +194,6 @@ namespace TuristickaAgencija.Patterns
         }
     }
 
-    /// <summary>
-    /// Invoker - Manages commands and enables undo/redo functionality
-    /// </summary>
     public class PackageCommandManager
     {
         private readonly Stack<PackageCommand> _executedCommands;

@@ -3,9 +3,6 @@ using MySqlConnector;
 
 namespace TuristickaAgencija.DataAccess
 {
-    /// <summary>
-    /// MySQL implementation of database connection - Bridge pattern
-    /// </summary>
     public class MySQLDatabaseConnection : IDatabaseConnection
     {
         private MySqlConnection? _connection;

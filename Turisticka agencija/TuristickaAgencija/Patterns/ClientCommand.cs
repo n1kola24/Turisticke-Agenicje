@@ -3,10 +3,6 @@ using TuristickaAgencija.Models;
 
 namespace TuristickaAgencija.Patterns
 {
-    /// <summary>
-    /// Command Pattern - Abstract command for clients
-    /// Encapsulates client-related operations for undo/redo functionality
-    /// </summary>
     public abstract class ClientCommand : ICommand
     {
         protected readonly ClientRepository _clientRepository;
@@ -18,30 +14,15 @@ namespace TuristickaAgencija.Patterns
             _clientRepository = clientRepository;
         }
 
-        /// <summary>
-        /// Executes the command
-        /// </summary>
         public abstract Task<bool> ExecuteAsync();
 
-        /// <summary>
-        /// Undoes the command (undo)
-        /// </summary>
         public abstract Task<bool> UndoAsync();
 
-        /// <summary>
-        /// Checks if the command has been executed
-        /// </summary>
         public bool IsExecuted => _isExecuted;
 
-        /// <summary>
-        /// Gets the client associated with the command
-        /// </summary>
         public Client? GetClient() => _client;
     }
 
-    /// <summary>
-    /// Concrete command for adding a client
-    /// </summary>
     public class AddClientCommand : ClientCommand
     {
         public AddClientCommand(ClientRepository clientRepository, Client client)
@@ -98,9 +79,6 @@ namespace TuristickaAgencija.Patterns
         }
     }
 
-    /// <summary>
-    /// Concrete command for editing a client
-    /// </summary>
     public class EditClientCommand : ClientCommand
     {
         private readonly Client _updatedClient;
@@ -187,9 +165,6 @@ namespace TuristickaAgencija.Patterns
         }
     }
 
-    /// <summary>
-    /// Concrete command for deleting a client
-    /// </summary>
     public class DeleteClientCommand : ClientCommand
     {
         private Client? _backupClient;

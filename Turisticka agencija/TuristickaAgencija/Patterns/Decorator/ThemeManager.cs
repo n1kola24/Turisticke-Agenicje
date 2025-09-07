@@ -43,9 +43,6 @@ namespace TuristickaAgencija.Patterns.Decorator
             }
         }
 
-        /// Primeni temu na formu
-        /// <param name="form">Forma na koju se primenjuje tema</param>
-        /// <param name="themeName">Naziv teme</param>
         public void ApplyTheme(Form form, string themeName)
         {
             if (form == null) return;
@@ -73,8 +70,6 @@ namespace TuristickaAgencija.Patterns.Decorator
             }
         }
 
-        /// Primeni trenutnu temu na formu
-        /// <param name="form">Forma na koju se primenjuje tema</param>
         public void ApplyCurrentTheme(Form form)
         {
             if (_currentTheme == null)
@@ -88,22 +83,16 @@ namespace TuristickaAgencija.Patterns.Decorator
             }
         }
 
-        /// Ukloni trenutnu temu sa forme
-        /// <param name="form">Forma sa koje se uklanja tema</param>
         public void RemoveCurrentTheme(Form form)
         {
             _currentTheme?.RemoveDecoration(form);
         }
 
-        /// Vrati listu dostupnih tema
-        /// <returns>Lista naziva tema</returns>
         public List<string> GetAvailableThemes()
         {
             return new List<string>(_availableThemes.Keys);
         }
 
-        /// Vrati naziv trenutne teme
-        /// <returns>Naziv trenutne teme</returns>
         public string GetCurrentThemeName()
         {
             foreach (var theme in _availableThemes)
@@ -116,8 +105,6 @@ namespace TuristickaAgencija.Patterns.Decorator
             return "Default";
         }
 
-        /// Vrati formu na default stil (bez decorator-a)
-        /// <param name="form">Forma koja se vraća na default stil</param>
         private void RestoreDefaultTheme(Form form)
         {
             // Vrati formu na default boje
@@ -128,8 +115,6 @@ namespace TuristickaAgencija.Patterns.Decorator
             RestoreDefaultControls(form.Controls);
         }
 
-        /// Vrati kontrole na default stil
-        /// <param name="controls">Kolekcija kontrola</param>
         private void RestoreDefaultControls(System.Windows.Forms.Control.ControlCollection controls)
         {
             foreach (System.Windows.Forms.Control control in controls)

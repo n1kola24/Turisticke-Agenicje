@@ -152,10 +152,6 @@ namespace TuristickaAgencija.UI
         public static void Highlight(Label label) => label.ForeColor = SubtleText;
         public static void Normal(Label label) => label.ForeColor = Text;
         
-    /// <summary>
-    /// Jednostavna procena da li je aktivna paleta tamna,
-    /// na osnovu luminanse Surface boje.
-    /// </summary>
     public static bool IsDark
     {
         get
@@ -168,12 +164,6 @@ namespace TuristickaAgencija.UI
         }
     }
 
-    /// <summary>
-    /// Stilizuje kontrolu kao "input" u skladu sa temom (TextBox, ComboBox,
-    /// DateTimePicker, NumericUpDown, ...). Možeš zvati i za običan Control.
-    /// </summary>
-    /// 
-    /// // ⬇️ DODAJ OVO blizu ostalih “boja”
 public static Color SurfaceSubtle
 {
     get
@@ -242,9 +232,6 @@ public static void InputDropDown(ComboBox cb)
         }
     }
 
-    /// <summary>
-    /// Slučaj kada želiš više kontrola odjednom.
-    /// </summary>
     public static void Input(params Control[] controls)
     {
         if (controls == null) return;

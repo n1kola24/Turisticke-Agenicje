@@ -4,9 +4,6 @@ using System.IO;
 
 namespace TuristickaAgencija.Patterns
 {
-    /// <summary>
-    /// Singleton pattern za upravljanje konfigurацијом aplikacije
-    /// </summary>
     public sealed class ConfigurationManager
     {
         private static readonly object _lock = new object();
@@ -35,9 +32,6 @@ namespace TuristickaAgencija.Patterns
             LoadConfiguration();
         }
 
-        /// <summary>
-        /// Postavlja putanju do config fajla i resetuje instancu
-        /// </summary>
         public static void SetConfigPath(string configPath)
         {
             lock (_lock)
@@ -47,14 +41,8 @@ namespace TuristickaAgencija.Patterns
             }
         }
 
-        /// <summary>
-        /// Naziv turističke agencije
-        /// </summary>
         public string AgencyName { get; private set; } = "Turistička Agencija";
 
-        /// <summary>
-        /// Connection string za bazu podataka
-        /// </summary>
         public string ConnectionString { get; private set; } = "Data Source=turisticka_agencija.db;Version=3;";
 
         private static string GetBinRoot()
@@ -69,15 +57,8 @@ namespace TuristickaAgencija.Patterns
             return Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", ".."));
         }
 
-        // Default to project root/config.txt (parent of bin)
-        /// <summary>
-        /// Putanja do config.txt fajla
-        /// </summary>
         public string ConfigFilePath { get; set; } = Path.Combine(GetProjectRoot(), "config.txt");
 
-        /// <summary>
-        /// Učitava konfiguraciju iz config.txt fajla
-        /// </summary>
         public void LoadConfiguration()
         {
             try
@@ -144,9 +125,6 @@ namespace TuristickaAgencija.Patterns
             }
         }
 
-        /// <summary>
-        /// Kreira default config.txt fajl
-        /// </summary>
         private void CreateDefaultConfigFile()
         {
             try
@@ -169,30 +147,16 @@ namespace TuristickaAgencija.Patterns
             }
         }
 
-        /// <summary>
-        /// Vraća vrednost konfiguracije po ključu
-        /// </summary>
-        /// <param name="key">Ključ</param>
-        /// <param name="defaultValue">Default vrednost</param>
-        /// <returns>Vrednost konfiguracije</returns>
         public string GetConfigValue(string key, string defaultValue = "")
         {
             return _configValues.TryGetValue(key, out var value) ? value : defaultValue;
         }
 
-        /// <summary>
-        /// Postavlja vrednost konfiguracije
-        /// </summary>
-        /// <param name="key">Ključ</param>
-        /// <param name="value">Vrednost</param>
         public void SetConfigValue(string key, string value)
         {
             _configValues[key] = value;
         }
 
-        /// <summary>
-        /// Čuva konfiguraciju u fajl
-        /// </summary>
         public void SaveConfiguration()
         {
             try
@@ -216,9 +180,6 @@ namespace TuristickaAgencija.Patterns
             }
         }
 
-        /// <summary>
-        /// Reload konfiguracije iz fajla
-        /// </summary>
         public void ReloadConfiguration()
         {
             _configValues.Clear();

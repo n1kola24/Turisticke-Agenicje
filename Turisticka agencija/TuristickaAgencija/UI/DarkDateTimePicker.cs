@@ -5,10 +5,6 @@ using System.Windows.Forms;
 
 namespace TuristickaAgencija.UI
 {
-    /// <summary>
-    /// DateTimePicker koji forsira dark (i za edit deo + drop-down kalendar).
-    /// Radi na Win10/11; na starijim Windowsima makar kalendar bude taman.
-    /// </summary>
     public class DarkDateTimePicker : DateTimePicker
     {
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
