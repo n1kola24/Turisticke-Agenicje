@@ -11,7 +11,8 @@ namespace TuristickaAgencija.DataAccess
         string ConnectionString { get; }
         DatabaseType DatabaseType { get; }
         bool IsConnected { get; }
-        
+
+        // Asynchronous methods
         Task<IDbConnection> GetConnectionAsync();
         Task<bool> TestConnectionAsync();
         Task<bool> CreateDatabaseIfNotExistsAsync();

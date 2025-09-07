@@ -327,7 +327,7 @@ namespace TuristickaAgencija
                     _txtBackupDir.Text = fbd.SelectedPath;
             };
 
-            _btnBackupNow.Click += (_, __) =>
+            _btnBackupNow.Click += async (_, __) =>
             {
                 try
                 {
@@ -338,7 +338,9 @@ namespace TuristickaAgencija
                         new BackupConfig { BackupDirectory = _txtBackupDir.Text }
                     );
 
-                    AppServices.Backup.BackupNow();
+                    // Run on background to avoid UI freeze
+                    await Task.Run(() => AppServices.Backup.BackupNow());
+
                     MessageBox.Show("Backup završen.");
                     UpdateStatusBar("Backup završen.");
                 }

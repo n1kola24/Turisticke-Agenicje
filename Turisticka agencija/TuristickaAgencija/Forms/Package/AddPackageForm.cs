@@ -6,23 +6,42 @@ using System.Linq;
 using System.Windows.Forms;
 using TuristickaAgencija.Models;
 using TuristickaAgencija.Patterns.Facade;
-using TuristickaAgencija.Patterns.Decorator; // ThemeManager
-using TuristickaAgencija.UI;                  // ImiTheme
+using TuristickaAgencija.Patterns.Decorator;
+using TuristickaAgencija.UI;
+using TuristickaAgencija.Patterns;
+using TuristickaAgencija.Packages;
 
 namespace TuristickaAgencija.Forms
 {
-    /// <summary>
-    /// Forma za dodavanje/izmenu paketa (preko ITravelAgencyFacade).
-    /// Ne instancira apstraktni Package — koristi prvi konkretan izvedeni tip refleksijom.
-    /// </summary>
     public partial class AddPackageForm : Form
     {
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Package? Package { get; private set; }
 
-        private readonly ITravelAgencyFacade _facade;
+        //private readonly ITravelAgencyFacade _facade;
         private readonly bool _isEditMode;
+        private readonly ITravelAgencyFacade? _facade;                 // Koristi se za učitavanje destinacija
 
+        // 1) Stari ctor (kompatibilnost) – koristi repo
+        public AddPackageForm(Package? package = null)
+        {
+            InitializeComponent();
+
+            var config = ConfigurationManager.Instance;
+            var dbConnectionWrapper = DatabaseConnectionFactory.CreateConnection(config.ConnectionString);
+            _facade = new TravelAgencyFacade(dbConnectionWrapper);
+
+            _isEditMode = package != null;
+            Package = package;
+
+            InitializeForm();
+            LoadDestinations();
+
+            if (_isEditMode && Package != null)
+                LoadPackageData();
+            }
+
+        // 2) Novi ctor – koristi facade (za učitavanje destinacija)
         public AddPackageForm(ITravelAgencyFacade facade, Package? package = null)
         {
             InitializeComponent();
@@ -224,7 +243,71 @@ namespace TuristickaAgencija.Forms
             nudBrojDana.Value = Math.Max(1, Package.BrojDana);
         }
 
-        private bool ValidateInput(out string errorMsg)
+
+        private void UpdatePackageData()
+        {
+            if (Package == null) return;
+
+            Package.Naziv = txtNaziv.Text.Trim();
+            Package.Cena = nudCena.Value;
+            Package.VrstaPaketa = cmbVrstaPaketa.SelectedItem?.ToString() ?? string.Empty;
+            Package.Opis = txtOpis.Text.Trim();
+            Package.Destinacija = cmbDestinacija.Text;
+            Package.TipPrevoza = cmbTipPrevoza.SelectedItem?.ToString() ?? string.Empty;
+            Package.BrojDana = (int)nudBrojDana.Value;
+        }
+
+        private void CreateNewPackage()
+        {
+            var vrstaPaketa = (cmbVrstaPaketa.SelectedItem?.ToString() ?? "More").Trim();
+            var naziv = txtNaziv.Text.Trim();
+            var cena = nudCena.Value;
+            var destinacija = cmbDestinacija.Text;
+            var prevoz = (cmbTipPrevoza.SelectedItem?.ToString() ?? "Autobus").Trim();
+            var opis = txtOpis.Text.Trim();
+            var brojDana = (int)nudBrojDana.Value;
+
+            Package newPkg;
+
+            switch (vrstaPaketa.ToLowerInvariant())
+            {
+                case "more":
+                    newPkg = new AranzmanZaMore { VrstaSmestaja = "Hotel" };
+                    break;
+                case "planine":
+                    newPkg = new AranzmanZaPlanine { VrstaSmestaja = "Hotel", DodatneAktivnosti = "Šetnja prirodom" };
+                    break;
+                case "ekskurzija":
+                    newPkg = new Ekskurzija { Vodic = "Lokalni vodič", Trajanje = brojDana };
+                    break;
+                case "krstarenje":
+                    newPkg = new Krstarenje
+                    {
+                        Brod = "Turistički brod",
+                        Ruta = "Standardna ruta",
+                        DatumPolaska = DateTime.Now.AddDays(30),
+                        TipKabine = "Standardna kabina"
+                    };
+                    break;
+                default:
+                    newPkg = new AranzmanZaMore { VrstaSmestaja = "Hotel" };
+                    break;
+            }
+
+            newPkg.Naziv = naziv;
+            newPkg.Cena = cena;
+            newPkg.VrstaPaketa = vrstaPaketa;
+            newPkg.Opis = opis;
+            newPkg.Destinacija = destinacija;
+            newPkg.TipPrevoza = prevoz;
+            newPkg.BrojDana = brojDana;
+            newPkg.Aktivan = true;
+
+            Package = newPkg;
+        }
+
+
+        private bool ValidateInput()
         {
             var errors = new List<string>();
 
@@ -246,15 +329,14 @@ namespace TuristickaAgencija.Forms
             if (nudBrojDana.Value <= 0)
                 errors.Add("Broj dana mora biti pozitivan.");
 
-            errorMsg = string.Join("\n", errors);
             return errors.Count == 0;
         }
 
         private async void btnSave_Click(object? sender, EventArgs e)
         {
-            if (!ValidateInput(out var err))
+            if (!ValidateInput())
             {
-                MessageBox.Show("Molimo ispravite:\n\n" + err, "Validacija",
+                MessageBox.Show("Molimo ispravite sva polja.", "Validacija",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -309,10 +391,6 @@ namespace TuristickaAgencija.Forms
             Close();
         }
 
-        /// <summary>
-        /// Pronađi PRVI konkretan tip koji nasleđuje Package i ima prazan konstruktor, pa ga instanciraj.
-        /// Time izbegavamo new Package() (apstraktan) i grešku CS0144.
-        /// </summary>
         private static Package CreateConcretePackageInstance()
         {
             var baseType = typeof(Package);

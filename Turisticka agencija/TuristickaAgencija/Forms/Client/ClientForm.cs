@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -11,17 +12,16 @@ using TuristickaAgencija.Patterns.Decorator; // ThemeManager
 
 namespace TuristickaAgencija.Forms
 {
-    /// <summary>
-    /// Form za upravljanje klijentima (preko ITravelAgencyFacade)
-    /// </summary>
     public partial class ClientForm : Form, INotificationObserver<Notification>
     {
         private readonly NotificationService _notificationService;
         private readonly ITravelAgencyFacade _facade;
         private List<Client> _clients;
+        private readonly ClientCommandManager _commandManager = new ClientCommandManager();
 
         public ClientForm(ITravelAgencyFacade facade)
         {
+            Debug.WriteLine("🔍 ClientForm constructor called...");
             InitializeComponent();
 
             _facade = facade ?? throw new ArgumentNullException(nameof(facade));
@@ -166,15 +166,44 @@ namespace TuristickaAgencija.Forms
             }
         }
 
+        private void UpdateUndoRedoButtons()
+        {
+            if (btnUndo != null && btnRedo != null)
+            {
+                btnUndo.Enabled = _commandManager.CanUndo;
+                btnRedo.Enabled = _commandManager.CanRedo;
+
+                btnUndo.Text = _commandManager.CanUndo ? $"↩️ Undo ({_commandManager.ExecutedCommandsCount})" : "↩️ Undo";
+                btnRedo.Text = _commandManager.CanRedo ? $"↪️ Redo ({_commandManager.UndoneCommandsCount})" : "↪️ Redo";
+            }
+        }
+
+        private async void btnUndo_Click(object sender, EventArgs e)
+        {
+            var ok = await _commandManager.UndoAsync();
+            if (ok) LoadClients();
+            UpdateUndoRedoButtons();
+        }
+
+        private async void btnRedo_Click(object sender, EventArgs e)
+        {
+            var ok = await _commandManager.RedoAsync();
+            if (ok) LoadClients();
+            UpdateUndoRedoButtons();
+        }
+
         private async void btnAddClient_Click(object sender, EventArgs e)
         {
             using (var addForm = new AddClientForm(_facade))
             {
-                if (addForm.ShowDialog() == DialogResult.OK)
+                if (addForm.ShowDialog() == DialogResult.OK && addForm.Client != null)
                 {
                     try
                     {
-                        LoadClients();
+                        var cmd = new AddClientFacadeCommand(_facade, addForm.Client);
+                        var ok = await _commandManager.ExecuteCommandAsync(cmd);
+                        if (ok) LoadClients();
+                        UpdateUndoRedoButtons();
 
                         var savedClient = addForm.Client;
                         if (savedClient != null)
@@ -198,11 +227,22 @@ namespace TuristickaAgencija.Forms
 
         private async void btnEditClient_Click(object sender, EventArgs e)
         {
-            if (dgvClients.CurrentRow?.DataBoundItem is Client selectedClient)
+            if (dgvClients.CurrentRow?.DataBoundItem is Client selected)
             {
-                using (var editForm = new AddClientForm(_facade, selectedClient))
+                var original = new Client
                 {
-                    if (editForm.ShowDialog() == DialogResult.OK)
+                    Id = selected.Id,
+                    Ime = selected.Ime,
+                    Prezime = selected.Prezime,
+                    BrojPasosa = selected.BrojPasosa,
+                    DatumRodjenja = selected.DatumRodjenja,
+                    Email = selected.Email,
+                    BrojTelefona = selected.BrojTelefona
+                };
+
+                using (var editForm = new AddClientForm(_facade, selected))
+                {
+                    if (editForm.ShowDialog() == DialogResult.OK && editForm.Client != null)
                     {
                         try
                         {
@@ -210,10 +250,10 @@ namespace TuristickaAgencija.Forms
 
                             NotificationService.Instance.SendNotification(
                                 NotificationType.ClientUpdated,
-                                $"Klijent {selectedClient.Ime} {selectedClient.Prezime} je ažuriran u bazi.",
-                                selectedClient);
+                                $"Klijent {selected.Ime} {selected.Prezime} je ažuriran u bazi.",
+                                selected);
 
-                            UpdateStatusMessage($"Klijent {selectedClient.Ime} {selectedClient.Prezime} je uspešno ažuriran.");
+                            UpdateStatusMessage($"Klijent {selected.Ime} {selected.Prezime} je uspešno ažuriran.");
                         }
                         catch (Exception ex)
                         {
@@ -223,58 +263,59 @@ namespace TuristickaAgencija.Forms
                     }
                 }
             }
-            else
-            {
-                MessageBox.Show("Molimo vas da odaberete klijenta za izmenu.",
-                                "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
         }
 
         private async void btnDeleteClient_Click(object sender, EventArgs e)
         {
-            if (dgvClients.CurrentRow?.DataBoundItem is Client selectedClient)
-            {
-                var result = MessageBox.Show(
-                    $"Da li ste sigurni da želite da obrišete klijenta {selectedClient.Ime} {selectedClient.Prezime}?\n\nOva akcija je nepovratna!",
-                    "Potvrda brisanja",
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-
-                if (result == DialogResult.Yes)
-                {
-                    try
-                    {
-                        var success = await _facade.DeleteClientAsync(selectedClient.Id);
-
-                        if (success)
-                        {
-                            _clients.Remove(selectedClient);
-                            RefreshClientList();
-
-                            NotificationService.Instance.SendNotification(
-                                NotificationType.ClientDeleted,
-                                $"Klijent {selectedClient.Ime} {selectedClient.Prezime} je obrisan iz baze.",
-                                selectedClient);
-
-                            UpdateStatusMessage($"Klijent {selectedClient.Ime} {selectedClient.Prezime} je uspešno obrisan.");
-                        }
-                        else
-                        {
-                            MessageBox.Show("Klijent nije mogao biti obrisan iz baze podataka.",
-                                            "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show($"Greška pri brisanju klijenta: {ex.Message}",
-                                        "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    }
-                }
-            }
-            else
+            if (dgvClients.CurrentRow?.DataBoundItem is not Client selectedClient)
             {
                 MessageBox.Show("Molimo vas da odaberete klijenta za brisanje.",
                                 "Napomena", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            var result = MessageBox.Show(
+                $"Da li ste sigurni da želite da obrišete klijenta {selectedClient.Ime} {selectedClient.Prezime}?",
+                "Potvrda brisanja",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (result != DialogResult.Yes) return;
+
+            try
+            {
+                // Command pattern (Undo/Redo) preko facade-a
+                var cmd = new DeleteClientFacadeCommand(_facade, selectedClient);
+                var ok = await _commandManager.ExecuteCommandAsync(cmd);
+                
+                if (ok)
+                {
+                    _clients.Remove(selectedClient);
+                    RefreshClientList();
+
+                    NotificationService.Instance.SendNotification(
+                        NotificationType.ClientDeleted,
+                        $"Klijent {selectedClient.Ime} {selectedClient.Prezime} je obrisan iz baze.",
+                        selectedClient);
+
+                    UpdateStatusMessage($"Klijent {selectedClient.Ime} {selectedClient.Prezime} je uspešno obrisan.");
+                    UpdateUndoRedoButtons();
+                }
+                else
+                {
+                    MessageBox.Show("Klijent nije mogao biti obrisan iz baze podataka.",
+                                    "Greška", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Business rule (npr. aktivne rezervacije) – prikaži upozorenje
+                MessageBox.Show(ex.Message, "Upozorenje", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (Exception ex)
+            {
+                // Ostale greške
+                MessageBox.Show($"Greška pri brisanju klijenta: {ex.Message}", "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -327,8 +368,8 @@ namespace TuristickaAgencija.Forms
                 case NotificationType.ClientAdded:
                 case NotificationType.ClientUpdated:
                 case NotificationType.ClientDeleted:
-                    // po potrebi: LoadClients();
-                    break;
+                // po potrebi: LoadClients();
+                break;
             }
         }
 

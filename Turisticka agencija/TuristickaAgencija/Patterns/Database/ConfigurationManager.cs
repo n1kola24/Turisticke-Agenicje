@@ -1,4 +1,6 @@
 using System.Configuration;
+using System.Collections.Generic;
+using System.IO;
 
 namespace TuristickaAgencija.Patterns
 {
@@ -55,10 +57,23 @@ namespace TuristickaAgencija.Patterns
         /// </summary>
         public string ConnectionString { get; private set; } = "Data Source=turisticka_agencija.db;Version=3;";
 
+        private static string GetBinRoot()
+        {
+            // exe: ...\bin\Debug\netX => bin root is two levels up
+            return Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", ".."));
+        }
+
+        private static string GetProjectRoot()
+        {
+            // exe: ...\bin\Debug\netX => project root is three levels up
+            return Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", ".."));
+        }
+
+        // Default to project root/config.txt (parent of bin)
         /// <summary>
         /// Putanja do config.txt fajla
         /// </summary>
-        public string ConfigFilePath { get; set; } = "config.txt";
+        public string ConfigFilePath { get; set; } = Path.Combine(GetProjectRoot(), "config.txt");
 
         /// <summary>
         /// Učitava konfiguraciju iz config.txt fajla
@@ -68,18 +83,42 @@ namespace TuristickaAgencija.Patterns
             try
             {
                 string pathToUse = !string.IsNullOrEmpty(_configPath) ? _configPath : ConfigFilePath;
-                
+
+                // Anchor relative to project root
+                if (!Path.IsPathRooted(pathToUse))
+                    pathToUse = Path.Combine(GetProjectRoot(), pathToUse);
+
+                // Try MySQL in project root if not found
+                if (!File.Exists(pathToUse))
+                {
+                    var mysqlCfg = Path.Combine(GetProjectRoot(), "config_mysql.txt");
+                    if (File.Exists(mysqlCfg))
+                        pathToUse = mysqlCfg;
+                }
+
+                // Fallbacks (optional): bin root, then exe folder
+                if (!File.Exists(pathToUse))
+                {
+                    var binRoot = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", ".."));
+                    var binCfg = Path.Combine(binRoot, "config.txt");
+                    var binMysql = Path.Combine(binRoot, "config_mysql.txt");
+                    if (File.Exists(binCfg)) pathToUse = binCfg;
+                    else if (File.Exists(binMysql)) pathToUse = binMysql;
+                    else
+                    {
+                        var exeCfg = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config.txt");
+                        var exeMysql = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config_mysql.txt");
+                        if (File.Exists(exeCfg)) pathToUse = exeCfg;
+                        else if (File.Exists(exeMysql)) pathToUse = exeMysql;
+                    }
+                }
+
                 if (File.Exists(pathToUse))
                 {
                     var lines = File.ReadAllLines(pathToUse);
-                    
-                    if (lines.Length >= 1)
-                        AgencyName = lines[0].Trim();
-                    
-                    if (lines.Length >= 2)
-                        ConnectionString = lines[1].Trim();
+                    if (lines.Length >= 1) AgencyName = lines[0].Trim();
+                    if (lines.Length >= 2) ConnectionString = lines[1].Trim();
 
-                    // Učitaj dodatne konfiguracije ako postoje
                     for (int i = 2; i < lines.Length; i++)
                     {
                         var line = lines[i].Trim();
@@ -87,12 +126,10 @@ namespace TuristickaAgencija.Patterns
                         {
                             var parts = line.Split('=', 2);
                             if (parts.Length == 2)
-                            {
                                 _configValues[parts[0].Trim()] = parts[1].Trim();
-                            }
                         }
                     }
-                    
+
                     Console.WriteLine($"✅ Konfiguracija učitana iz: {pathToUse}");
                 }
                 else
@@ -101,10 +138,9 @@ namespace TuristickaAgencija.Patterns
                     CreateDefaultConfigFile();
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                Console.WriteLine($"Error loading configuration: {ex.Message}");
-                // Koristi default vrednosti
+                // keep defaults if reading fails
             }
         }
 
@@ -124,7 +160,8 @@ namespace TuristickaAgencija.Patterns
                     "Currency=RSD"
                 };
 
-                File.WriteAllLines(ConfigFilePath, defaultConfig);
+                // Write to project root (parent of bin)
+                File.WriteAllLines(Path.Combine(GetProjectRoot(), "config.txt"), defaultConfig);
             }
             catch (Exception ex)
             {

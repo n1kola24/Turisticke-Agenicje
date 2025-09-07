@@ -1,5 +1,5 @@
-using System.Data;
-using MySql.Data.MySqlClient;
+﻿using System.Data;
+using MySqlConnector;
 
 namespace TuristickaAgencija.DataAccess
 {
@@ -15,6 +15,11 @@ namespace TuristickaAgencija.DataAccess
         public DatabaseType DatabaseType => DatabaseType.MySQL;
         public bool IsConnected => _connection?.State == ConnectionState.Open;
 
+        public MySQLDatabaseConnection()
+        {
+            ConnectionString = "Server=127.0.0.1;Port=3306;User=root;Password=root;Database=turisticka_agencija;";
+        }
+
         public MySQLDatabaseConnection(string connectionString)
         {
             ConnectionString = connectionString ?? throw new ArgumentNullException(nameof(connectionString));
@@ -22,17 +27,20 @@ namespace TuristickaAgencija.DataAccess
 
         public async Task<IDbConnection> GetConnectionAsync()
         {
-            if (_connection == null)
+            try
             {
-                _connection = new MySqlConnection(ConnectionString);
+                var connection = new MySqlConnection(ConnectionString);
+                await connection.OpenAsync();
+                return connection;
             }
-
-            if (_connection.State == ConnectionState.Closed)
+            catch (MySqlException)
             {
-                await _connection.OpenAsync();
+                throw;
             }
-
-            return _connection;
+            catch
+            {
+                throw;
+            }
         }
 
         public async Task<bool> TestConnectionAsync()
@@ -40,8 +48,12 @@ namespace TuristickaAgencija.DataAccess
             try
             {
                 using var connection = new MySqlConnection(ConnectionString);
-                await connection.OpenAsync();
+                connection.Open(); // sync open is fine for a quick test
                 return true;
+            }
+            catch (MySqlException)
+            {
+                return false;
             }
             catch
             {
@@ -53,24 +65,31 @@ namespace TuristickaAgencija.DataAccess
         {
             try
             {
-                // Extract database name from connection string
-                var builder = new MySqlConnectionStringBuilder(ConnectionString);
-                var databaseName = builder.Database;
-                
+                var databaseName = ConnectionString
+                    .Split(';')
+                    .Select(part => part.Split('='))
+                    .Where(pair => pair.Length == 2 && pair[0].Trim().Equals("Database", StringComparison.OrdinalIgnoreCase))
+                    .Select(pair => pair[1].Trim())
+                    .FirstOrDefault();
+
                 if (string.IsNullOrEmpty(databaseName))
                     return false;
 
-                // Create connection without database specified
-                builder.Database = "";
-                var connectionStringWithoutDb = builder.ConnectionString;
+                var connectionStringWithoutDb = string.Join(";", ConnectionString
+                    .Split(';')
+                    .Where(part => !part.TrimStart().StartsWith("Database=", StringComparison.OrdinalIgnoreCase)));
 
                 using var connection = new MySqlConnection(connectionStringWithoutDb);
                 await connection.OpenAsync();
-                
+
                 using var command = new MySqlCommand($"CREATE DATABASE IF NOT EXISTS `{databaseName}`", connection);
                 await command.ExecuteNonQueryAsync();
-                
+
                 return true;
+            }
+            catch (MySqlException)
+            {
+                return false;
             }
             catch
             {
@@ -84,11 +103,15 @@ namespace TuristickaAgencija.DataAccess
             {
                 using var connection = new MySqlConnection(ConnectionString);
                 await connection.OpenAsync();
-                
+
                 using var command = new MySqlCommand(script, connection);
                 await command.ExecuteNonQueryAsync();
-                
+
                 return true;
+            }
+            catch (MySqlException)
+            {
+                return false;
             }
             catch
             {
