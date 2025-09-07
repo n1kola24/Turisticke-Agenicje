@@ -25,7 +25,6 @@ namespace TuristickaAgencija.Forms
         private Label   labelBrojTelefona;
         private TextBox txtBrojTelefona;
 
-        /// <inheritdoc />
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null)) components.Dispose();
@@ -105,7 +104,7 @@ namespace TuristickaAgencija.Forms
             this.btnCancel.UseVisualStyleBackColor = true;
             this.btnCancel.Click += new System.EventHandler(this.btnCancel_Click);
             // 
-            // labels/inputs – tekst se precizno raspoređuje u ArrangeLayout()
+            // labels/inputs – raspored je u ArrangeLayout()
             // 
             this.labelIme.AutoSize = true;           this.labelIme.Text = "Ime:";
             this.labelPrezime.AutoSize = true;       this.labelPrezime.Text = "Prezime:";

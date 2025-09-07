@@ -6,7 +6,7 @@ using System.Linq;
 using System.Windows.Forms;
 using TuristickaAgencija.Models;
 using TuristickaAgencija.Patterns.Facade;
-using TuristickaAgencija.UI;                    // ImiTheme (tvoji tokeni)
+using TuristickaAgencija.UI;                    // ImiTheme
 using TuristickaAgencija.Patterns.Decorator;    // ThemeManager
 
 namespace TuristickaAgencija.Forms
@@ -30,21 +30,24 @@ namespace TuristickaAgencija.Forms
 
             InitializeForm();
 
-            // 1) Primeni vašu temu da znamo da li je dark
+            // 1) Tema → provera dark/light
             try { ThemeManager.Instance.ApplyCurrentTheme(this); } catch { /* no-op */ }
             bool preferDark = IsDark(this.BackColor);
 
-            // 2) Primeni IMIEvent stil
+            // 2) IMIEvent stil
             ApplyImiEventBase();
 
-            // 3) Pregazi bojama u skladu sa režimom
+            // 3) Paleta
             if (preferDark) ApplyDarkPalette();
             else            ApplyLightPalette();
 
             SetButtonCaptions();
             ArrangeLayout();
             Resize += (_, __) => ArrangeLayout();
-            this.dateTimePicker = new TuristickaAgencija.UI.DarkDateTimePicker();
+
+            // Ako želiš dark DateTimePicker, koristi helper:
+            // ReplaceWithDarkDateTimePicker();
+
             if (_isEditMode && Client != null)
                 LoadClientData();
             else
@@ -65,7 +68,7 @@ namespace TuristickaAgencija.Forms
             MinimizeBox     = false;
             Padding         = new Padding(12);
 
-            // UX: Enter ne snima; Esc = Otkaži
+            // UX: Enter samo tabuje; Esc otkazuje
             AcceptButton = null;
             CancelButton = btnCancel;
             KeyPreview  = true;
@@ -73,6 +76,28 @@ namespace TuristickaAgencija.Forms
             dateTimePicker.MaxDate      = DateTime.Today.AddDays(-1);
             dateTimePicker.Format       = DateTimePickerFormat.Custom;
             dateTimePicker.CustomFormat = "dd.MM.yyyy.";
+        }
+
+        // Ako želiš DarkDateTimePicker varijantu, bezbedna zamena:
+        private void ReplaceWithDarkDateTimePicker()
+        {
+            var old = dateTimePicker;
+            var dark = new TuristickaAgencija.UI.DarkDateTimePicker
+            {
+                Name         = old.Name,
+                Location     = old.Location,
+                Size         = old.Size,
+                Anchor       = old.Anchor,
+                Format       = old.Format,
+                CustomFormat = old.CustomFormat,
+                MaxDate      = old.MaxDate,
+                Value        = old.Value
+            };
+
+            this.Controls.Remove(old);
+            dateTimePicker = dark;
+            this.Controls.Add(dateTimePicker);
+            dateTimePicker.BringToFront();
         }
 
         // =============== Tema i stil ===============
@@ -97,16 +122,13 @@ namespace TuristickaAgencija.Forms
 
         private void ApplyDarkPalette()
         {
-            // Form i paneli
-            this.BackColor         = Color.FromArgb(33, 37, 43);   // tamna površina
+            this.BackColor         = Color.FromArgb(33, 37, 43);
             footerPanel.BackColor  = Color.FromArgb(41, 45, 52);
 
-            // Labele / tekst
             Color textLight        = Color.Gainsboro;
             foreach (var lbl in new[] { labelIme, labelPrezime, labelBrojPasosa, labelDatumRodjenja, labelEmail, labelBrojTelefona })
                 lbl.ForeColor = textLight;
 
-            // TextBox polja
             Color boxBg            = Color.FromArgb(52, 56, 63);
             foreach (var tb in new[] { txtIme, txtPrezime, txtBrojPasosa, txtEmail, txtBrojTelefona })
             {
@@ -114,16 +136,14 @@ namespace TuristickaAgencija.Forms
                 tb.ForeColor = textLight;
             }
 
-            // DateTimePicker – i edit deo i kalendar
-            dateTimePicker.BackColor              = boxBg;       // edit polje (koliko WinForms dozvoli)
-            dateTimePicker.ForeColor              = textLight;
-            dateTimePicker.CalendarMonthBackground= Color.FromArgb(45, 48, 54);
-            dateTimePicker.CalendarForeColor      = textLight;
-            dateTimePicker.CalendarTitleBackColor = Color.FromArgb(30, 33, 38);
-            dateTimePicker.CalendarTitleForeColor = Color.White;
+            dateTimePicker.BackColor               = boxBg;
+            dateTimePicker.ForeColor               = textLight;
+            dateTimePicker.CalendarMonthBackground = Color.FromArgb(45, 48, 54);
+            dateTimePicker.CalendarForeColor       = textLight;
+            dateTimePicker.CalendarTitleBackColor  = Color.FromArgb(30, 33, 38);
+            dateTimePicker.CalendarTitleForeColor  = Color.White;
             dateTimePicker.CalendarTrailingForeColor = Color.DimGray;
 
-            // Dugmad – neka ostanu iz ImiTheme, ali isključimo UseVisualStyleBackColor
             foreach (var b in new[] { btnSave, btnCancel })
             {
                 b.UseVisualStyleBackColor = false;
@@ -133,7 +153,6 @@ namespace TuristickaAgencija.Forms
 
         private void ApplyLightPalette()
         {
-            // neutralna svetla
             this.BackColor        = Color.FromArgb(245, 247, 250);
             footerPanel.BackColor = Color.FromArgb(238, 241, 245);
         }
@@ -191,7 +210,7 @@ namespace TuristickaAgencija.Forms
             txtBrojTelefona.Location    = new Point(rightX, labelBrojTelefona.Bottom + 4);
             txtBrojTelefona.Width       = colW;
 
-            // Footer dugmad (relativno na panel)
+            // Footer dugmad
             int btnY = (footerPanel.Height - btnSave.Height) / 2;
             btnCancel.Location = new Point(footerPanel.Width - mx - btnCancel.Width, btnY);
             btnSave.Location   = new Point(btnCancel.Left - 12 - btnSave.Width,   btnY);
@@ -242,7 +261,7 @@ namespace TuristickaAgencija.Forms
             {
                 var ime           = txtIme.Text.Trim();
                 var prezime       = txtPrezime.Text.Trim();
-                var brojPasosa    = txtBrojPasosa.Text.Trim();
+                var brojPasosa    = (txtBrojPasosa.Text ?? string.Empty).Trim();
                 var datumRodjenja = dateTimePicker.Value.Date;
                 var email         = txtEmail.Text.Trim();
                 var telefon       = txtBrojTelefona.Text.Trim();
@@ -285,11 +304,17 @@ namespace TuristickaAgencija.Forms
                     Client = await _facade.AddClientAsync(novi);
                 }
 
-                DialogResult = DialogResult.OK;
-                Close();
+                // markiraj uspeh, pa zatvori – sprečava "lažni error"
+                this.Tag = Client;
+                this.DialogResult = DialogResult.OK;
+                this.Close();
+                return;
             }
             catch (Exception ex)
             {
+                // ako smo već označili uspeh, ne prikazuj error
+                if (this.DialogResult == DialogResult.OK) return;
+
                 MessageBox.Show($"Greška pri čuvanju klijenta: {ex.Message}",
                                 "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }

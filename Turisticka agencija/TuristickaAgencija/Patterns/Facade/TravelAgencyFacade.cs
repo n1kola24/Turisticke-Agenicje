@@ -103,11 +103,20 @@ namespace TuristickaAgencija.Patterns.Facade
 
         public async Task<bool> PassportExistsAsync(string passportNumber, int? excludeClientId = null)
         {
-            var rez = await _clients.FindAsync(c =>
+            if (string.IsNullOrWhiteSpace(passportNumber)) return false;
+
+            // Normalizuj: trim + case-insensitive
+            var target = passportNumber.Trim();
+
+            // Umesto problematičnog expression-predikata u repo sloju, radimo in-memory:
+            var all = await _clients.GetAllAsync();
+
+            var dupl = all.Any(c =>
                 !string.IsNullOrWhiteSpace(c.BrojPasosa) &&
-                c.BrojPasosa == passportNumber &&
+                string.Equals(c.BrojPasosa.Trim(), target, StringComparison.OrdinalIgnoreCase) &&
                 (!excludeClientId.HasValue || c.Id != excludeClientId.Value));
-            return rez.Any();
+
+            return dupl;
         }
 
         // ---------- Destinations ----------

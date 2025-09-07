@@ -196,29 +196,35 @@ namespace TuristickaAgencija.Forms
         {
             using (var addForm = new AddClientForm(_facade))
             {
-                if (addForm.ShowDialog() == DialogResult.OK && addForm.Client != null)
+                // AddClientForm već SNIMA u bazi i vrati Client kroz addForm.Client
+                if (addForm.ShowDialog(this) == DialogResult.OK && addForm.Client != null)
                 {
                     try
                     {
-                        var cmd = new AddClientFacadeCommand(_facade, addForm.Client);
-                        var ok = await _commandManager.ExecuteCommandAsync(cmd);
-                        if (ok) LoadClients();
+                        // ❗ FIX: NE PONAVLJATI INSERT!
+                        // PRE: var cmd = new AddClientFacadeCommand(_facade, addForm.Client); ExecuteCommandAsync(cmd) -> dupli insert
+                        // SADA: samo inkrementalni refresh liste ili full reload
+
+                        // Inkremetalno dodaj u lokalnu listu:
+                        _clients.Add(addForm.Client);
+                        RefreshClientList();
+
+                        // (Opcionalno) ako želiš siguran sync sa bazom:
+                        // LoadClients();
+
+                        NotificationService.Instance.SendNotification(
+                            NotificationType.ClientAdded,
+                            $"Novi klijent {addForm.Client.Ime} {addForm.Client.Prezime} je dodat u bazu.",
+                            addForm.Client);
+
+                        UpdateStatusMessage($"Klijent {addForm.Client.Ime} {addForm.Client.Prezime} je uspešno dodat.");
+
+                        // Undo/Redo nema šta da prati ovde jer nije korišćen command; po želji možeš imati poseban Add command mode
                         UpdateUndoRedoButtons();
-
-                        var savedClient = addForm.Client;
-                        if (savedClient != null)
-                        {
-                            NotificationService.Instance.SendNotification(
-                                NotificationType.ClientAdded,
-                                $"Novi klijent {savedClient.Ime} {savedClient.Prezime} je dodat u bazu.",
-                                savedClient);
-
-                            UpdateStatusMessage($"Klijent {savedClient.Ime} {savedClient.Prezime} je uspešno dodat.");
-                        }
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show($"Greška pri čuvanju klijenta: {ex.Message}",
+                        MessageBox.Show($"Greška pri dodavanju klijenta: {ex.Message}",
                                         "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                 }
@@ -242,18 +248,30 @@ namespace TuristickaAgencija.Forms
 
                 using (var editForm = new AddClientForm(_facade, selected))
                 {
-                    if (editForm.ShowDialog() == DialogResult.OK && editForm.Client != null)
+                    if (editForm.ShowDialog(this) == DialogResult.OK && editForm.Client != null)
                     {
                         try
                         {
-                            LoadClients();
+                            // Pošto je edit forma već snimila u bazi, ovde samo osveži prikaz
+                            // Minimalno: zameni objekat u listi i refreshuj grid
+                            var idx = _clients.FindIndex(c => c.Id == editForm.Client.Id);
+                            if (idx >= 0)
+                            {
+                                _clients[idx] = editForm.Client;
+                                RefreshClientList();
+                            }
+                            else
+                            {
+                                // fallback – full reload ako nije nađen
+                                LoadClients();
+                            }
 
                             NotificationService.Instance.SendNotification(
                                 NotificationType.ClientUpdated,
-                                $"Klijent {selected.Ime} {selected.Prezime} je ažuriran u bazi.",
-                                selected);
+                                $"Klijent {editForm.Client.Ime} {editForm.Client.Prezime} je ažuriran u bazi.",
+                                editForm.Client);
 
-                            UpdateStatusMessage($"Klijent {selected.Ime} {selected.Prezime} je uspešno ažuriran.");
+                            UpdateStatusMessage($"Klijent {editForm.Client.Ime} {editForm.Client.Prezime} je uspešno ažuriran.");
                         }
                         catch (Exception ex)
                         {
@@ -284,7 +302,7 @@ namespace TuristickaAgencija.Forms
 
             try
             {
-                // Command pattern (Undo/Redo) preko facade-a
+                // Command pattern (Undo/Redo) preko facade-a ostaje za DELETE
                 var cmd = new DeleteClientFacadeCommand(_facade, selectedClient);
                 var ok = await _commandManager.ExecuteCommandAsync(cmd);
                 
@@ -325,6 +343,7 @@ namespace TuristickaAgencija.Forms
             if (string.IsNullOrWhiteSpace(searchText))
             {
                 RefreshClientList();
+                UpdateStatusMessage("Prikaz svih klijenata.");
                 return;
             }
 
@@ -346,6 +365,7 @@ namespace TuristickaAgencija.Forms
                     ).ToList();
 
                     dgvClients.DataSource = filtered;
+                    UpdateStatusMessage($"Prikaz filtera '{searchText}' (lokalno).");
                 }
             }
             catch (Exception ex)
@@ -368,8 +388,9 @@ namespace TuristickaAgencija.Forms
                 case NotificationType.ClientAdded:
                 case NotificationType.ClientUpdated:
                 case NotificationType.ClientDeleted:
-                // po potrebi: LoadClients();
-                break;
+                    // Ako želiš da drugi prozori pogode refresh ovog grid-a:
+                    LoadClients(); // po potrebi ostavi ili ukloni
+                    break;
             }
         }
 
