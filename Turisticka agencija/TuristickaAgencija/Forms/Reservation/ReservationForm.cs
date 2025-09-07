@@ -36,8 +36,12 @@ namespace TuristickaAgencija.Forms
             ApplyTheme();
             ArrangeLayout();
 
+            // default filter
             cmbStatus.SelectedIndex = 0;
+
+            // Re-layout on resize
             Resize += (_, __) => ArrangeLayout();
+            panelToolbar.Resize += (_, __) => ArrangeToolbar();     // <<< poravnanje desno
 
             LoadReservations();
         }
@@ -91,19 +95,38 @@ namespace TuristickaAgencija.Forms
 
         private void ArrangeLayout()
         {
-            int mx = 12;
+            // panelHeader je Dock=Top; panelToolbar je Dock=Top; grid je Dock=Fill; statusStrip je Dock=Bottom
+            ArrangeToolbar(); // <<< poravnaj desni deo toolbara
+        }
+
+        /// <summary>
+        /// Desna strana toolbara: [labelStatus][cmbStatus]  [labelSearch][txtSearch] poravnati u isti red i desno.
+        /// </summary>
+        private void ArrangeToolbar()
+        {
+            int pad = 12;
             int gap = 8;
 
-            // panelHeader je Dock=Top
-            int y = panelHeader.Bottom + gap;
+            // širina pretrage adaptivna
+            int searchWidth = Math.Max(220, ClientSize.Width / 5);
+            txtSearch.Width = searchWidth;
 
-            // toolbar panel (Dock=Top) već zauzima prostor; samo poravnaj desnu stranu
-            txtSearch.Width = Math.Max(220, ClientSize.Width / 5);
-            txtSearch.Location = new Point(panelToolbar.Width - txtSearch.Width - mx, txtSearch.Location.Y);
-            labelSearch.Location = new Point(txtSearch.Left - labelSearch.PreferredWidth - 6, labelSearch.Location.Y);
+            // vertikalno centriranje u toolbaru
+            int rowH = panelToolbar.ClientSize.Height;
+            int yCenter(Control c) => (rowH - c.Height) / 2;
 
-            // Pomeraj statusStrip dokle treba
-            statusStrip.Dock = DockStyle.Bottom;
+            // raspored s desna na levo: [txtSearch] [labelSearch] [cmbStatus] [labelStatus]
+            txtSearch.Top   = yCenter(txtSearch);
+            txtSearch.Left  = panelToolbar.ClientSize.Width - pad - txtSearch.Width;
+
+            labelSearch.Top  = yCenter(labelSearch);
+            labelSearch.Left = txtSearch.Left - gap - labelSearch.PreferredWidth;
+
+            cmbStatus.Top    = yCenter(cmbStatus);
+            cmbStatus.Left   = labelSearch.Left - gap - cmbStatus.Width;
+
+            labelStatus.Top  = yCenter(labelStatus);
+            labelStatus.Left = cmbStatus.Left - gap - labelStatus.PreferredWidth;
         }
 
         private async void LoadReservations()
@@ -153,7 +176,6 @@ namespace TuristickaAgencija.Forms
             if (cols.Contains("DatumRezervacije"))
                 cols["DatumRezervacije"].DefaultCellStyle.Format = "dd.MM.yyyy HH:mm";
 
-            // sakrij polja koja ne prikazujemo
             string[] hide =
             {
                 "ClientId","PackageId","Client","Package","Packages","Napomene","DatumPutovanja",
@@ -175,35 +197,25 @@ namespace TuristickaAgencija.Forms
                     LoadReservations();
                     if (add.Reservation != null)
                     {
-                        // Forma je već snimila preko facade-a i izložila kreirani model
                         var saved = add.Reservation;
-                        if (saved != null)
+                        var cmd = new RecordAddReservationCommand(_facade, saved);
+                        var tracked = await _commandManager.ExecuteCommandAsync(cmd);
+
+                        LoadReservations();
+
+                        if (tracked)
                         {
-                            // Upis u istoriju: komanda koja beleži već izvršenu ADD operaciju
-                            var cmd = new RecordAddReservationCommand(_facade, saved);
-                            var tracked = await _commandManager.ExecuteCommandAsync(cmd);
+                            _notificationService.SendNotification(
+                                NotificationType.ReservationCreated,
+                                $"Nova rezervacija #{saved.Id} je kreirana.",
+                                saved);
 
-                            LoadReservations();
-
-                            if (tracked)
-                            {
-                                _notificationService.SendNotification(
-                                    NotificationType.ReservationCreated,
-                                    $"Nova rezervacija #{saved.Id} je kreirana.",
-                                    saved);
-
-                                UpdateStatusMessage($"Rezervacija #{saved.Id} je uspešno kreirana. (Undo dostupan)");
-                                UpdateUndoRedoButtons();
-                            }
-                            else
-                            {
-                                UpdateStatusMessage($"Rezervacija #{saved.Id} je kreirana, ali nije zabeležena za Undo.");
-                            }
+                            UpdateStatusMessage($"Rezervacija #{saved.Id} je uspešno kreirana. (Undo dostupan)");
+                            UpdateUndoRedoButtons();
                         }
                         else
                         {
-                            // Fallback ako forma nije setovala Reservation
-                            LoadReservations();
+                            UpdateStatusMessage($"Rezervacija #{saved.Id} je kreirana, ali nije zabeležena za Undo.");
                         }
                     }
                 }
@@ -294,7 +306,6 @@ namespace TuristickaAgencija.Forms
                 {
                     try
                     {
-                        // Command pattern (Undo/Redo) preko facade-a
                         var deleteCommand = new RemoveReservationCommand(_facade, selected);
                         var success = await _commandManager.ExecuteCommandAsync(deleteCommand);
 

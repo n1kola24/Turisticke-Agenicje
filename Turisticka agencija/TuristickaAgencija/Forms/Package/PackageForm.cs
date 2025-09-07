@@ -117,7 +117,6 @@ namespace TuristickaAgencija.Forms
             // “Popularne destinacije” (checkbox bez teksta + label desno)
             cbPopularDestinations.Size = new Size(18, 18);
             cbPopularDestinations.Left = btnViewDestinations.Right + 20;
-            // vertikalno centriranje u odnosu na dugmad
             cbPopularDestinations.Top = y + (h - cbPopularDestinations.Height) / 2 + 1;
             lblPopular.Left = cbPopularDestinations.Right + 6;
             lblPopular.Top = y + (h - lblPopular.PreferredHeight) / 2 + 1;
@@ -202,7 +201,6 @@ namespace TuristickaAgencija.Forms
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter
             );
 
-            // border
             using var p = new Pen(isDark ? ColorTranslator.FromHtml("#3E4A58") : Color.Gainsboro);
             g.DrawRectangle(p, e.Bounds.X, e.Bounds.Y, e.Bounds.Width - 1, e.Bounds.Height - 1);
         }
@@ -289,25 +287,21 @@ namespace TuristickaAgencija.Forms
         {
             using (var addForm = new AddPackageForm(_facade))
             {
-                if (addForm.ShowDialog() == DialogResult.OK && addForm.Package != null)
+                // ❗ FIX: OTVORI DIALOG SAMO JEDNOM, bez dodatnog ShowDialog()
+                if (addForm.ShowDialog(this) == DialogResult.OK && addForm.Package != null)
                 {
-                    if (addForm.ShowDialog() == DialogResult.OK)
-                    {
-                        var cmd = new AddPackageFacadeCommand(_facade, addForm.Package);
-                        var ok = await _commandManager.ExecuteCommandAsync(cmd);
-                        if (ok) LoadPackages();
-                        UpdateUndoRedoButtons();
+                    // ❗ FIX: NE ponavljati insert kroz komandu, AddPackageForm je već snimio!
+                    // Samo ažuriraj lokalnu listu i UI:
+                    _packages.Add(addForm.Package);
+                    RefreshPackageList();
 
-                        var saved = addForm.Package;
-                        if (saved != null)
-                        {
-                            _notificationService.SendNotification(
-                                NotificationType.PackageAdded,
-                                $"Novi paket {saved.Naziv} je dodat u bazu.",
-                                saved);
-                            UpdateStatusMessage($"Paket {saved.Naziv} je uspešno dodat.");
-                        }
-                    }
+                    _notificationService.SendNotification(
+                        NotificationType.PackageAdded,
+                        $"Novi paket {addForm.Package.Naziv} je dodat u bazu.",
+                        addForm.Package);
+
+                    UpdateStatusMessage($"Paket {addForm.Package.Naziv} je uspešno dodat.");
+                    UpdateUndoRedoButtons();
                 }
             }
         }
@@ -327,19 +321,22 @@ namespace TuristickaAgencija.Forms
             {
                 using (var editForm = new AddPackageForm(_facade, selectedPackage))
                 {
-                    if (editForm.ShowDialog() == DialogResult.OK)
+                    if (editForm.ShowDialog(this) == DialogResult.OK && editForm.Package != null)
                     {
-                        var cmd = new UpdatePackageFacadeCommand(_facade, before, editForm.Package);
-                        var ok = await _commandManager.ExecuteCommandAsync(cmd);
-                        if (ok) LoadPackages();
-                        UpdateUndoRedoButtons();
+                        // Forma je već snimila; ovde samo osveži listu
+                        var idx = _packages.FindIndex(p => p.Id == editForm.Package.Id);
+                        if (idx >= 0) _packages[idx] = editForm.Package;
+                        else          _packages.Add(editForm.Package);
+
+                        RefreshPackageList();
 
                         _notificationService.SendNotification(
                             NotificationType.PackageUpdated,
-                            $"Paket {selectedPackage.Naziv} je ažuriran u bazi.",
-                            selectedPackage);
+                            $"Paket {editForm.Package.Naziv} je ažuriran u bazi.",
+                            editForm.Package);
 
-                        UpdateStatusMessage($"Paket {selectedPackage.Naziv} je uspešno ažuriran.");
+                        UpdateStatusMessage($"Paket {editForm.Package.Naziv} je uspešno ažuriran.");
+                        UpdateUndoRedoButtons();
                     }
                 }
             }
@@ -373,6 +370,7 @@ namespace TuristickaAgencija.Forms
 
                 if (success)
                 {
+                    // Možeš zadržati command za Undo/Redo brisanja, ali *nakon* uspeha
                     var cmd = new RemovePackageFacadeCommand(_facade, selectedPackage);
                     var ok = await _commandManager.ExecuteCommandAsync(cmd);
                     if (ok)
@@ -403,7 +401,6 @@ namespace TuristickaAgencija.Forms
 
         private Package ClonePackage(Package source)
         {
-            // Create a new instance of the concrete runtime type and copy common properties
             var instance = (Package)Activator.CreateInstance(source.GetType())!;
             instance.Id = source.Id;
             instance.Naziv = source.Naziv;
@@ -433,7 +430,6 @@ namespace TuristickaAgencija.Forms
                     cmbPackageType.SelectedItem.ToString() != "Svi tipovi")
                 {
                     var selectedTypeWithEmoji = cmbPackageType.SelectedItem!.ToString()!;
-                    // Ukloni emoji i uzmi samo naziv tipa (npr. "🏖️ More" -> "More")
                     var selectedType = selectedTypeWithEmoji.Contains(" ") 
                         ? selectedTypeWithEmoji.Substring(selectedTypeWithEmoji.IndexOf(" ") + 1).Trim()
                         : selectedTypeWithEmoji;
@@ -467,7 +463,6 @@ namespace TuristickaAgencija.Forms
                     }
                     catch
                     {
-                        // Ako ne možemo da učitamo destinacije, ignoriši filter
                         Console.WriteLine("Greška pri učitavanju destinacija za popularne destinacije filter");
                     }
                 }
@@ -542,6 +537,8 @@ namespace TuristickaAgencija.Forms
                 case NotificationType.PackageAdded:
                 case NotificationType.PackageUpdated:
                 case NotificationType.PackageDeleted:
+                    // Ako želiš i eksterni refresh
+                    // LoadPackages();
                     break;
             }
         }

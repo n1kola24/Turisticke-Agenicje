@@ -64,10 +64,10 @@ namespace TuristickaAgencija.Forms
             // ===== Header =====
             panelHeader.Dock = DockStyle.Top;
             panelHeader.Height = 60;
-            panelHeader.BackColor = Color.FromArgb(45, 95, 150);
             panelHeader.Controls.Add(lblTitle);
 
-            lblTitle.Text = "Upravljanje rezervacijama";
+            // 🔔 Emoji u naslovu
+            lblTitle.Text = "📅 Upravljanje rezervacijama";
             lblTitle.AutoSize = true;
             lblTitle.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
             lblTitle.ForeColor = Color.White;
@@ -76,7 +76,6 @@ namespace TuristickaAgencija.Forms
             // ===== Toolbar =====
             panelToolbar.Dock = DockStyle.Top;
             panelToolbar.Height = 60;
-            panelToolbar.BackColor = Color.FromArgb(240, 248, 255);
             panelToolbar.Padding = new Padding(10);
 
             btnAddReservation.Text = "➕ Dodaj";
@@ -111,7 +110,7 @@ namespace TuristickaAgencija.Forms
             btnRedo.Enabled = false;
             btnRedo.Click += btnRedo_Click;
 
-            // Desna strana: status + search
+            // Desna strana: status + search (početne vrednosti; finalno ih poravnava ArrangeToolbar)
             labelStatus.Text = "📊 Status:";
             labelStatus.AutoSize = true;
             labelStatus.Location = new Point(700, 20);
@@ -129,7 +128,7 @@ namespace TuristickaAgencija.Forms
             labelSearch.AutoSize = true;
             labelSearch.Location = new Point(905, 20);
 
-            txtSearch.Size = new Size(200, 25);
+            txtSearch.Size = new Size(220, 25);
             txtSearch.Location = new Point(970, 16);
             txtSearch.TextChanged += txtSearch_TextChanged;
 
