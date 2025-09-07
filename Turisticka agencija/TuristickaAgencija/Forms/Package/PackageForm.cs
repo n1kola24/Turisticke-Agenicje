@@ -18,6 +18,8 @@ namespace TuristickaAgencija.Forms
         private readonly NotificationService _notificationService;
         private readonly ITravelAgencyFacade _facade;
         private List<Package> _packages;
+        // CHANGED: use ICommand-based manager
+        private readonly ClientCommandManager _commandManager = new ClientCommandManager();
 
         public PackageForm(ITravelAgencyFacade facade)
         {
@@ -43,6 +45,7 @@ namespace TuristickaAgencija.Forms
             try { ThemeManager.Instance.ApplyCurrentTheme(this); } catch { /* no-op */ }
 
             LoadPackages();
+            UpdateUndoRedoButtons();
         }
 
         private void InitializeForm()
@@ -213,7 +216,6 @@ namespace TuristickaAgencija.Forms
             {
                 var packages = await _facade.GetAllPackagesAsync();
                 _packages = packages.ToList();
-
                 RefreshPackageList();
                 UpdateStatusMessage($"Učitano je {_packages.Count} paketa iz baze podataka.");
             }
@@ -221,7 +223,6 @@ namespace TuristickaAgencija.Forms
             {
                 MessageBox.Show($"Greška pri učitavanju paketa iz baze: {ex.Message}",
                                 "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-
                 _packages = new List<Package>();
                 RefreshPackageList();
             }
@@ -243,7 +244,9 @@ namespace TuristickaAgencija.Forms
                 dataGridViewPackages.Columns["TipPrevoza"].HeaderText = "Prevoz";
 
                 if (dataGridViewPackages.Columns["Cena"] is DataGridViewColumn cenaColumn)
+                {
                     cenaColumn.DefaultCellStyle.Format = "N2";
+                }
 
                 if (dataGridViewPackages.Columns["Rezervacije"] != null)
                     dataGridViewPackages.Columns["Rezervacije"].Visible = false;
@@ -256,15 +259,44 @@ namespace TuristickaAgencija.Forms
             }
         }
 
+        private void UpdateUndoRedoButtons()
+        {
+            if (btnUndo != null && btnRedo != null)
+            {
+                btnUndo.Enabled = _commandManager.CanUndo;
+                btnRedo.Enabled = _commandManager.CanRedo;
+
+                btnUndo.Text = _commandManager.CanUndo ? $"↩️ Undo ({_commandManager.ExecutedCommandsCount})" : "↩️ Undo";
+                btnRedo.Text = _commandManager.CanRedo ? $"↪️ Redo ({_commandManager.UndoneCommandsCount})" : "↪️ Redo";
+            }
+        }
+
+        private async void btnUndo_Click(object sender, EventArgs e)
+        {
+            var ok = await _commandManager.UndoAsync();
+            if (ok) LoadPackages();
+            UpdateUndoRedoButtons();
+        }
+
+        private async void btnRedo_Click(object sender, EventArgs e)
+        {
+            var ok = await _commandManager.RedoAsync();
+            if (ok) LoadPackages();
+            UpdateUndoRedoButtons();
+        }
+
         private async void btnAddPackage_Click(object sender, EventArgs e)
         {
-            try
+            using (var addForm = new AddPackageForm(_facade))
             {
-                using (var addForm = new AddPackageForm(_facade))
+                if (addForm.ShowDialog() == DialogResult.OK && addForm.Package != null)
                 {
                     if (addForm.ShowDialog() == DialogResult.OK)
                     {
-                        LoadPackages();
+                        var cmd = new AddPackageFacadeCommand(_facade, addForm.Package);
+                        var ok = await _commandManager.ExecuteCommandAsync(cmd);
+                        if (ok) LoadPackages();
+                        UpdateUndoRedoButtons();
 
                         var saved = addForm.Package;
                         if (saved != null)
@@ -278,11 +310,6 @@ namespace TuristickaAgencija.Forms
                     }
                 }
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Greška pri dodavanju paketa: {ex.Message}",
-                                "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
         }
 
         private async void btnEditPackage_Click(object sender, EventArgs e)
@@ -294,13 +321,18 @@ namespace TuristickaAgencija.Forms
                 return;
             }
 
+            var before = ClonePackage(selectedPackage);
+
             try
             {
                 using (var editForm = new AddPackageForm(_facade, selectedPackage))
                 {
                     if (editForm.ShowDialog() == DialogResult.OK)
                     {
-                        LoadPackages();
+                        var cmd = new UpdatePackageFacadeCommand(_facade, before, editForm.Package);
+                        var ok = await _commandManager.ExecuteCommandAsync(cmd);
+                        if (ok) LoadPackages();
+                        UpdateUndoRedoButtons();
 
                         _notificationService.SendNotification(
                             NotificationType.PackageUpdated,
@@ -341,8 +373,14 @@ namespace TuristickaAgencija.Forms
 
                 if (success)
                 {
-                    _packages.Remove(selectedPackage);
-                    RefreshPackageList();
+                    var cmd = new RemovePackageFacadeCommand(_facade, selectedPackage);
+                    var ok = await _commandManager.ExecuteCommandAsync(cmd);
+                    if (ok)
+                    {
+                        _packages.Remove(selectedPackage);
+                        RefreshPackageList();
+                    }
+                    UpdateUndoRedoButtons();
 
                     _notificationService.SendNotification(
                         NotificationType.PackageDeleted,
@@ -361,6 +399,23 @@ namespace TuristickaAgencija.Forms
                 MessageBox.Show($"Greška pri deaktiviranju paketa: {ex.Message}",
                                 "Greška", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private Package ClonePackage(Package source)
+        {
+            // Create a new instance of the concrete runtime type and copy common properties
+            var instance = (Package)Activator.CreateInstance(source.GetType())!;
+            instance.Id = source.Id;
+            instance.Naziv = source.Naziv;
+            instance.Cena = source.Cena;
+            instance.VrstaPaketa = source.VrstaPaketa;
+            instance.Opis = source.Opis;
+            instance.Destinacija = source.Destinacija;
+            instance.TipPrevoza = source.TipPrevoza;
+            instance.BrojDana = source.BrojDana;
+            instance.DatumKreiranja = source.DatumKreiranja;
+            instance.Aktivan = source.Aktivan;
+            return instance;
         }
 
         private async void txtSearch_TextChanged(object sender, EventArgs e) => await ApplyFilters();
@@ -412,7 +467,8 @@ namespace TuristickaAgencija.Forms
                     }
                     catch
                     {
-                        // ignorisi ako poziv pada
+                        // Ako ne možemo da učitamo destinacije, ignoriši filter
+                        Console.WriteLine("Greška pri učitavanju destinacija za popularne destinacije filter");
                     }
                 }
 
@@ -486,7 +542,6 @@ namespace TuristickaAgencija.Forms
                 case NotificationType.PackageAdded:
                 case NotificationType.PackageUpdated:
                 case NotificationType.PackageDeleted:
-                    // po potrebi: LoadPackages();
                     break;
             }
         }

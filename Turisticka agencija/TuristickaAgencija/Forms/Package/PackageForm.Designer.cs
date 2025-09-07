@@ -6,6 +6,9 @@ namespace TuristickaAgencija.Forms
     partial class PackageForm
     {
         private System.ComponentModel.IContainer components = null;
+        private System.Windows.Forms.Button btnUndo;  // ADDED
+        private System.Windows.Forms.Button btnRedo;  // ADDED
+        private System.Windows.Forms.Panel panel1;
 
         private Panel panelHeader;
         private Label lblTitle;

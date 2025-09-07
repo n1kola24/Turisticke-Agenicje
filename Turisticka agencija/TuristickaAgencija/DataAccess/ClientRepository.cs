@@ -3,9 +3,6 @@ using TuristickaAgencija.Models;
 
 namespace TuristickaAgencija.DataAccess
 {
-    /// <summary>
-    /// Repository implementacija za Client model
-    /// </summary>
     public class ClientRepository : BaseRepository<Client>
     {
         public ClientRepository(IDatabaseConnection dbConnection) 
@@ -19,10 +16,8 @@ namespace TuristickaAgencija.DataAccess
             {
                 var sql = $"SELECT * FROM {_tableName} WHERE Id = {GetParameterPrefix()}id";
                 var parameters = new Dictionary<string, object> { { "id", id } };
-                
                 var results = await ExecuteQueryAsync(sql, parameters);
                 var result = results.FirstOrDefault();
-                
                 return result != null ? MapToClient(result) : null;
             }
             catch (Exception ex)
@@ -37,10 +32,8 @@ namespace TuristickaAgencija.DataAccess
             try
             {
                 await CreateTableIfNotExistsAsync();
-                
                 var sql = $"SELECT * FROM {_tableName} ORDER BY Ime, Prezime";
                 var results = await ExecuteQueryAsync(sql);
-                
                 return results.Select(MapToClient).ToList();
             }
             catch (Exception ex)
@@ -52,8 +45,6 @@ namespace TuristickaAgencija.DataAccess
 
         public override async Task<IEnumerable<Client>> FindAsync(Expression<Func<Client, bool>> predicate)
         {
-            // Za sada vraćamo sve pa filtriramo u memoriji
-            // U realnoj aplikaciji bi trebalo konvertovati Expression u SQL
             var allClients = await GetAllAsync();
             return allClients.Where(predicate.Compile());
         }
@@ -63,7 +54,7 @@ namespace TuristickaAgencija.DataAccess
             try
             {
                 await CreateTableIfNotExistsAsync();
-                
+
                 var sql = $@"INSERT INTO {_tableName} 
                     (Ime, Prezime, BrojPasosa, DatumRodjenja, Email, BrojTelefona, DatumRegistracije) 
                     VALUES ({GetParameterPrefix()}ime, {GetParameterPrefix()}prezime, {GetParameterPrefix()}passos, 
@@ -78,21 +69,11 @@ namespace TuristickaAgencija.DataAccess
                     { "datum", client.DatumRodjenja.ToString("yyyy-MM-dd") },
                     { "email", client.Email },
                     { "telefon", client.BrojTelefona },
-                    { "registracija", client.DatumRegistracije.ToString("yyyy-MM-dd HH:mm:ss") }
+                    { "registracija", client.DatumRegistracije == default ? DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") : client.DatumRegistracije.ToString("yyyy-MM-dd HH:mm:ss") }
                 };
 
-                await ExecuteNonQueryAsync(sql, parameters);
-
-                // Dobij ID novog klijenta
-                var lastIdSql = _dbConnection.DatabaseType == DatabaseType.SQLite 
-                    ? "SELECT last_insert_rowid()" 
-                    : "SELECT LAST_INSERT_ID()";
-                
-                var idResults = await ExecuteQueryAsync(lastIdSql);
-                if (idResults.Any())
-                {
-                    client.Id = Convert.ToInt32(idResults.First().Values.First());
-                }
+                var newId = await ExecuteInsertAndGetIdAsync(sql, parameters);
+                client.Id = newId;
 
                 return client;
             }
@@ -143,7 +124,6 @@ namespace TuristickaAgencija.DataAccess
             {
                 var sql = $"DELETE FROM {_tableName} WHERE Id = {GetParameterPrefix()}id";
                 var parameters = new Dictionary<string, object> { { "id", id } };
-                
                 var rowsAffected = await ExecuteNonQueryAsync(sql, parameters);
                 return rowsAffected > 0;
             }
@@ -205,30 +185,19 @@ namespace TuristickaAgencija.DataAccess
                 BrojTelefona = row["BrojTelefona"].ToString() ?? ""
             };
 
-            // Parse datum rođenja
-            if (row["DatumRodjenja"] != null)
+            if (row["DatumRodjenja"] != null && DateTime.TryParse(row["DatumRodjenja"].ToString(), out var datum))
             {
-                if (DateTime.TryParse(row["DatumRodjenja"].ToString(), out var datum))
-                {
-                    client.DatumRodjenja = datum;
-                }
+                client.DatumRodjenja = datum;
             }
 
-            // Parse datum registracije
-            if (row["DatumRegistracije"] != null)
+            if (row["DatumRegistracije"] != null && DateTime.TryParse(row["DatumRegistracije"].ToString(), out var datumReg))
             {
-                if (DateTime.TryParse(row["DatumRegistracije"].ToString(), out var datumReg))
-                {
-                    client.DatumRegistracije = datumReg;
-                }
+                client.DatumRegistracije = datumReg;
             }
 
             return client;
         }
 
-        /// <summary>
-        /// Traži klijente po imenu, prezimenu ili broju pasoša
-        /// </summary>
         public async Task<IEnumerable<Client>> SearchAsync(string searchTerm)
         {
             try
@@ -240,11 +209,7 @@ namespace TuristickaAgencija.DataAccess
                        OR Email LIKE {GetParameterPrefix()}search
                     ORDER BY Ime, Prezime";
 
-                var parameters = new Dictionary<string, object> 
-                { 
-                    { "search", $"%{searchTerm}%" } 
-                };
-
+                var parameters = new Dictionary<string, object> { { "search", $"%{searchTerm}%" } };
                 var results = await ExecuteQueryAsync(sql, parameters);
                 return results.Select(MapToClient).ToList();
             }

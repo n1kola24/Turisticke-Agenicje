@@ -74,13 +74,16 @@ namespace TuristickaAgencija.DataAccess
             try
             {
                 await CreateTableIfNotExistsAsync();
-                
+
                 var sql = $@"INSERT INTO {_tableName} 
                             (ClientId, PackageId, DatumRezervacije, DatumPutovanja, BrojPutnika, UkupnaCena, Status, Napomene) 
                             VALUES ({GetParameterPrefix()}clientId, {GetParameterPrefix()}packageId, 
                                     {GetParameterPrefix()}datum, {GetParameterPrefix()}datumPutovanja, 
                                     {GetParameterPrefix()}putnici, {GetParameterPrefix()}cena, 
                                     {GetParameterPrefix()}status, {GetParameterPrefix()}napomene)";
+
+                if (reservation.DatumPutovanja == default)
+                    throw new ArgumentException("DatumPutovanja must be set before adding a reservation.");
 
                 var parameters = new Dictionary<string, object>
                 {
@@ -94,18 +97,9 @@ namespace TuristickaAgencija.DataAccess
                     { "napomene", reservation.Napomene ?? "" }
                 };
 
-                await ExecuteNonQueryAsync(sql, parameters);
-
-                // Dobij ID nove rezervacije
-                var lastIdSql = _dbConnection.DatabaseType == DatabaseType.SQLite 
-                    ? "SELECT last_insert_rowid()" 
-                    : "SELECT LAST_INSERT_ID()";
-                
-                var idResults = await ExecuteQueryAsync(lastIdSql);
-                if (idResults.Any())
-                {
-                    reservation.Id = Convert.ToInt32(idResults.First().Values.First());
-                }
+                // Execute insert and read new ID on the SAME connection (critical for MySQL)
+                var newId = await ExecuteInsertAndGetIdAsync(sql, parameters);
+                reservation.Id = newId;
 
                 return reservation;
             }
@@ -178,8 +172,56 @@ namespace TuristickaAgencija.DataAccess
 
         protected override async Task CreateTableIfNotExistsAsync()
         {
-            // Tabela se kreira u DatabaseInitializer
-            await Task.CompletedTask;
+            try
+            {
+                var sql = _dbConnection.DatabaseType == DatabaseType.SQLite
+                    ? @"
+                        CREATE TABLE IF NOT EXISTS Reservations (
+                            Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            ClientId INTEGER NOT NULL,
+                            PackageId INTEGER NOT NULL,
+                            DatumRezervacije TEXT DEFAULT CURRENT_TIMESTAMP,
+                            DatumPutovanja TEXT NOT NULL,
+                            BrojPutnika INTEGER DEFAULT 1,
+                            UkupnaCena REAL NOT NULL,
+                            Status TEXT DEFAULT 'Aktivna',
+                            Napomene TEXT,
+                            DatumOtkazivanja TEXT,
+                            RazlogOtkazivanja TEXT,
+                            FOREIGN KEY (ClientId) REFERENCES Clients(Id),
+                            FOREIGN KEY (PackageId) REFERENCES Packages(Id)
+                        );
+                        CREATE INDEX IF NOT EXISTS idx_reservations_client ON Reservations(ClientId);
+                        CREATE INDEX IF NOT EXISTS idx_reservations_package ON Reservations(PackageId);
+                        CREATE INDEX IF NOT EXISTS idx_reservations_status ON Reservations(Status);
+                      "
+                    : @"
+                        CREATE TABLE IF NOT EXISTS Reservations (
+                            Id INT AUTO_INCREMENT PRIMARY KEY,
+                            ClientId INT NOT NULL,
+                            PackageId INT NOT NULL,
+                            DatumRezervacije DATETIME DEFAULT CURRENT_TIMESTAMP,
+                            DatumPutovanja DATETIME NOT NULL,
+                            BrojPutnika INT DEFAULT 1,
+                            UkupnaCena DECIMAL(18,2) NOT NULL,
+                            Status VARCHAR(30) DEFAULT 'Aktivna',
+                            Napomene TEXT NULL,
+                            DatumOtkazivanja DATETIME NULL,
+                            RazlogOtkazivanja TEXT NULL,
+                            CONSTRAINT fk_res_client FOREIGN KEY (ClientId) REFERENCES Clients(Id),
+                            CONSTRAINT fk_res_package FOREIGN KEY (PackageId) REFERENCES Packages(Id)
+                        ) ENGINE=InnoDB CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+                        CREATE INDEX IF NOT EXISTS idx_reservations_client ON Reservations(ClientId);
+                        CREATE INDEX IF NOT EXISTS idx_reservations_package ON Reservations(PackageId);
+                        CREATE INDEX IF NOT EXISTS idx_reservations_status ON Reservations(Status);
+                      ";
+
+                await ExecuteNonQueryAsync(sql);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating Reservations table: {ex.Message}");
+            }
         }
 
         /// <summary>
@@ -338,6 +380,11 @@ namespace TuristickaAgencija.DataAccess
             if (row["DatumPutovanja"] != null && DateTime.TryParse(row["DatumPutovanja"].ToString(), out var datumPut))
             {
                 reservation.DatumPutovanja = datumPut;
+            }
+
+            if (row["DatumPutovanja"] != null && DateTime.TryParse(row["DatumPutovanja"].ToString(), out var dolazak))
+            {
+                reservation.DatumPutovanja = dolazak;
             }
 
             // Dodaj informacije o klijentu i paketu za prikaz
