@@ -4,14 +4,17 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using TuristickaAgencija.Models;
 using TuristickaAgencija.Patterns.Facade;
 using TuristickaAgencija.UI;                    // ImiTheme
 using TuristickaAgencija.Patterns.Decorator;    // ThemeManager
+using TuristickaAgencija.Patterns.FormState;    // Memento Pattern
 
 namespace TuristickaAgencija.Forms
 {
-    public partial class AddClientForm : Form
+    public partial class AddClientForm : Form, IFormStateOriginator
     {
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -19,6 +22,25 @@ namespace TuristickaAgencija.Forms
 
         private readonly bool _isEditMode;
         private readonly ITravelAgencyFacade _facade;
+        
+        // Memento Pattern fields
+        private readonly FormStateCaretaker _stateCaretaker;
+        private readonly Dictionary<string, string> _fieldMappings;
+        private System.Windows.Forms.Timer? _saveTimer;
+
+        private bool _suppressMemento = false;
+        
+        // Debug output method
+        private void DebugLog(string message)
+        {
+            Debug.WriteLine(message);
+            // Also try to write to Output Window
+            try
+            {
+                System.Diagnostics.Debugger.Log(0, "Memento", message + Environment.NewLine);
+            }
+            catch { }
+        }
 
         public AddClientForm(ITravelAgencyFacade facade, Client? client = null)
         {
@@ -27,6 +49,18 @@ namespace TuristickaAgencija.Forms
             _facade     = facade ?? throw new ArgumentNullException(nameof(facade));
             _isEditMode = client != null;
             Client      = client;
+            
+            // Initialize Memento Pattern
+            _stateCaretaker = new FormStateCaretaker(10); // Max 10 states
+            _fieldMappings = new Dictionary<string, string>
+            {
+                { "txtIme", "Ime" },
+                { "txtPrezime", "Prezime" },
+                { "txtBrojPasosa", "BrojPasosa" },
+                { "dateTimePicker", "DatumRodjenja" },
+                { "txtEmail", "Email" },
+                { "txtBrojTelefona", "BrojTelefona" }
+            };
 
             InitializeForm();
 
@@ -53,8 +87,11 @@ namespace TuristickaAgencija.Forms
             else
             {
                 dateTimePicker.MaxDate = DateTime.Today.AddDays(-1);
-                dateTimePicker.Value   = new DateTime(1995, 1, 1);
+                dateTimePicker.Value   = new DateTime(2003, 1, 1);
             }
+
+            SaveCurrentState();
+            SetupStateSaving();
         }
 
         private void InitializeForm()
@@ -392,5 +429,136 @@ namespace TuristickaAgencija.Forms
                 txtBrojPasosa.Focus();
             }
         }
+
+        #region Memento Pattern Implementation
+
+        public IFormStateMemento CreateMemento()
+        {
+            var state = GetCurrentState();
+            return new FormStateMemento(state, $"Stanje forme - {DateTime.Now:HH:mm:ss}");
+        }
+
+        public void RestoreFromMemento(IFormStateMemento memento)
+        {
+            // Ne zovi direktno helper – idi preko SetState koji gasi snimanje
+            SetState(memento.GetState());
+        }
+
+        public Dictionary<string, object> GetCurrentState()
+        {
+            var state = FormStateHelper.ExtractFormState(this, _fieldMappings);
+            DebugLog($"📋 Trenutno stanje: {string.Join(", ", state.Select(kvp => $"{kvp.Key}={kvp.Value}"))}");
+            return state;
+        }
+
+        public void SetState(Dictionary<string, object> state)
+        {
+            _suppressMemento = true;
+            try
+            {
+                DebugLog($"🔄 Postavljanje stanja: {string.Join(", ", state.Select(kvp => $"{kvp.Key}={kvp.Value}"))}");
+                FormStateHelper.RestoreFormState(this, state, _fieldMappings);
+            }
+            finally
+            {
+                _suppressMemento = false;
+            }
+        }
+
+        public void SaveCurrentState()
+        {
+            if (_suppressMemento) return; // ⬅️ ključna linija
+            var memento = CreateMemento();
+            _stateCaretaker.SaveState(memento);
+            DebugLog($"💾 Sačuvano stanje: {memento.Description} - Polja: {string.Join(", ", memento.FieldNames)}");
+        }
+
+        public bool UndoState()
+        {
+            var memento = _stateCaretaker.Undo();
+            if (memento != null)
+            {
+                DebugLog($"↩️ Undo: {memento.Description} - Polja: {string.Join(", ", memento.FieldNames)}");
+                RestoreFromMemento(memento);
+                return true;
+            }
+            DebugLog("❌ Undo: Nema dostupnih stanja");
+            return false;
+        }
+
+        public bool RedoState()
+        {
+            var memento = _stateCaretaker.Redo();
+            if (memento != null)
+            {
+                DebugLog($"↪️ Redo: {memento.Description} - Polja: {string.Join(", ", memento.FieldNames)}");
+                RestoreFromMemento(memento);
+                return true;
+            }
+            DebugLog("❌ Redo: Nema dostupnih stanja");
+            return false;
+        }
+
+        public bool CanUndo => _stateCaretaker.CanUndo;
+        public bool CanRedo => _stateCaretaker.CanRedo;
+
+        private void SetupStateSaving()
+        {
+            // Save state every 2 seconds (with debouncing)
+            _saveTimer = new System.Windows.Forms.Timer { Interval = 2000 }; // 2 SEKUNDE!
+            _saveTimer.Tick += (s, e) => {
+                _saveTimer.Stop();
+                SaveCurrentState();
+                DebugLog($"🔄 Automatsko čuvanje stanja (svake 2s) - Undo: {_stateCaretaker.UndoCount}, Redo: {_stateCaretaker.RedoCount}");
+            };
+
+            // Restart timer on text change (debouncing)
+            txtIme.TextChanged += (s, e) => { 
+                _saveTimer.Stop(); 
+                _saveTimer.Start(); 
+                DebugLog($"📝 txtIme.TextChanged: '{txtIme.Text}' - Timer restartovan");
+            };
+            txtPrezime.TextChanged += (s, e) => { _saveTimer.Stop(); _saveTimer.Start(); };
+            txtBrojPasosa.TextChanged += (s, e) => { _saveTimer.Stop(); _saveTimer.Start(); };
+            txtEmail.TextChanged += (s, e) => { _saveTimer.Stop(); _saveTimer.Start(); };
+            txtBrojTelefona.TextChanged += (s, e) => { _saveTimer.Stop(); _saveTimer.Start(); };
+            dateTimePicker.ValueChanged += (s, e) => { _saveTimer.Stop(); _saveTimer.Start(); };
+        }
+
+        #endregion
+
+        #region Undo/Redo Event Handlers
+
+        private void btnUndo_Click(object sender, EventArgs e)
+        {
+            DebugLog($"🔍 Undo kliknut - CanUndo: {CanUndo}, UndoCount: {_stateCaretaker.UndoCount}");
+            if (UndoState())
+            {
+                MessageBox.Show("Stanje forme je vraćeno na prethodno.", 
+                    "Undo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            else
+            {
+                MessageBox.Show("Nema dostupnih stanja za vraćanje.", 
+                    "Undo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void btnRedo_Click(object sender, EventArgs e)
+        {
+            DebugLog($"🔍 Redo kliknut - CanRedo: {CanRedo}, RedoCount: {_stateCaretaker.RedoCount}");
+            if (RedoState())
+            {
+                MessageBox.Show("Stanje forme je vraćeno na sledeće.", 
+                    "Redo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            else
+            {
+                MessageBox.Show("Nema dostupnih stanja za ponavljanje.", 
+                    "Redo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        #endregion
     }
 }

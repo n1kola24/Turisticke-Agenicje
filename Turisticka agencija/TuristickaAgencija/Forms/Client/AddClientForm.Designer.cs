@@ -11,6 +11,8 @@ namespace TuristickaAgencija.Forms
         private Panel   footerPanel;
         private Button  btnSave;
         private Button  btnCancel;
+        private Button  btnUndo;
+        private Button  btnRedo;
 
         private Label   labelIme;
         private TextBox txtIme;
@@ -40,18 +42,26 @@ namespace TuristickaAgencija.Forms
             this.footerPanel       = new System.Windows.Forms.Panel();
             this.btnSave           = new System.Windows.Forms.Button();
             this.btnCancel         = new System.Windows.Forms.Button();
+            this.btnUndo           = new System.Windows.Forms.Button();
+            this.btnRedo           = new System.Windows.Forms.Button();
             this.labelIme          = new System.Windows.Forms.Label();
             this.txtIme            = new System.Windows.Forms.TextBox();
+            this.txtIme.Name       = "txtIme";
             this.labelPrezime      = new System.Windows.Forms.Label();
             this.txtPrezime        = new System.Windows.Forms.TextBox();
+            this.txtPrezime.Name    = "txtPrezime";
             this.labelBrojPasosa   = new System.Windows.Forms.Label();
             this.txtBrojPasosa     = new System.Windows.Forms.TextBox();
+            this.txtBrojPasosa.Name = "txtBrojPasosa";
             this.labelDatumRodjenja= new System.Windows.Forms.Label();
             this.dateTimePicker    = new System.Windows.Forms.DateTimePicker();
+            this.dateTimePicker.Name = "dateTimePicker";
             this.labelEmail        = new System.Windows.Forms.Label();
             this.txtEmail          = new System.Windows.Forms.TextBox();
+            this.txtEmail.Name     = "txtEmail";
             this.labelBrojTelefona = new System.Windows.Forms.Label();
             this.txtBrojTelefona   = new System.Windows.Forms.TextBox();
+            this.txtBrojTelefona.Name = "txtBrojTelefona";
             this.headerPanel.SuspendLayout();
             this.footerPanel.SuspendLayout();
             this.SuspendLayout();
@@ -78,6 +88,8 @@ namespace TuristickaAgencija.Forms
             // 
             this.footerPanel.Controls.Add(this.btnSave);
             this.footerPanel.Controls.Add(this.btnCancel);
+            this.footerPanel.Controls.Add(this.btnUndo);
+            this.footerPanel.Controls.Add(this.btnRedo);
             this.footerPanel.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.footerPanel.Location = new System.Drawing.Point(0, 460);
             this.footerPanel.Name = "footerPanel";
@@ -103,6 +115,26 @@ namespace TuristickaAgencija.Forms
             this.btnCancel.Text = "❌ Otkaži";
             this.btnCancel.UseVisualStyleBackColor = true;
             this.btnCancel.Click += new System.EventHandler(this.btnCancel_Click);
+            // 
+            // btnUndo
+            // 
+            this.btnUndo.Location = new System.Drawing.Point(12, 14);
+            this.btnUndo.Name = "btnUndo";
+            this.btnUndo.Size = new System.Drawing.Size(80, 32);
+            this.btnUndo.TabIndex = 9;
+            this.btnUndo.Text = "↩️ Undo";
+            this.btnUndo.UseVisualStyleBackColor = true;
+            this.btnUndo.Click += new System.EventHandler(this.btnUndo_Click);
+            // 
+            // btnRedo
+            // 
+            this.btnRedo.Location = new System.Drawing.Point(98, 14);
+            this.btnRedo.Name = "btnRedo";
+            this.btnRedo.Size = new System.Drawing.Size(80, 32);
+            this.btnRedo.TabIndex = 10;
+            this.btnRedo.Text = "↪️ Redo";
+            this.btnRedo.UseVisualStyleBackColor = true;
+            this.btnRedo.Click += new System.EventHandler(this.btnRedo_Click);
             // 
             // labels/inputs – raspored je u ArrangeLayout()
             // 
