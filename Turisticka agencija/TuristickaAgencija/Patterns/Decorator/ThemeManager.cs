@@ -4,8 +4,6 @@ using System.Windows.Forms;
 
 namespace TuristickaAgencija.Patterns.Decorator
 {
-    /// Manager za upravljanje temama koristeći Decorator pattern
-    /// Singleton pattern za globalni pristup
     public class ThemeManager
     {
         private static ThemeManager _instance;
@@ -18,7 +16,7 @@ namespace TuristickaAgencija.Patterns.Decorator
         {
             _availableThemes = new Dictionary<string, IFormDecorator>
             {
-                { "Default", null },  // Svetla tema (bez decorator-a)
+                { "Default", null },
                 { "Dark", new DarkThemeDecorator() }
             };
 

@@ -196,21 +196,13 @@ namespace TuristickaAgencija.Forms
         {
             using (var addForm = new AddClientForm(_facade))
             {
-                // AddClientForm već SNIMA u bazi i vrati Client kroz addForm.Client
                 if (addForm.ShowDialog(this) == DialogResult.OK && addForm.Client != null)
                 {
                     try
                     {
-                        // ❗ FIX: NE PONAVLJATI INSERT!
-                        // PRE: var cmd = new AddClientFacadeCommand(_facade, addForm.Client); ExecuteCommandAsync(cmd) -> dupli insert
-                        // SADA: samo inkrementalni refresh liste ili full reload
-
-                        // Inkremetalno dodaj u lokalnu listu:
                         _clients.Add(addForm.Client);
                         RefreshClientList();
 
-                        // (Opcionalno) ako želiš siguran sync sa bazom:
-                        // LoadClients();
 
                         NotificationService.Instance.SendNotification(
                             NotificationType.ClientAdded,
@@ -218,8 +210,6 @@ namespace TuristickaAgencija.Forms
                             addForm.Client);
 
                         UpdateStatusMessage($"Klijent {addForm.Client.Ime} {addForm.Client.Prezime} je uspešno dodat.");
-
-                        // Undo/Redo nema šta da prati ovde jer nije korišćen command; po želji možeš imati poseban Add command mode
                         UpdateUndoRedoButtons();
                     }
                     catch (Exception ex)
@@ -252,8 +242,6 @@ namespace TuristickaAgencija.Forms
                     {
                         try
                         {
-                            // Pošto je edit forma već snimila u bazi, ovde samo osveži prikaz
-                            // Minimalno: zameni objekat u listi i refreshuj grid
                             var idx = _clients.FindIndex(c => c.Id == editForm.Client.Id);
                             if (idx >= 0)
                             {
@@ -262,7 +250,6 @@ namespace TuristickaAgencija.Forms
                             }
                             else
                             {
-                                // fallback – full reload ako nije nađen
                                 LoadClients();
                             }
 
