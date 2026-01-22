@@ -1,0 +1,2 @@
+Turistička Agencija
+Server=127.0.0.1;Port=3306;User=root;Password=root;Database=turisticka_agencija;
